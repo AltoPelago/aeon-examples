@@ -2378,6 +2378,10 @@ function renderSourceBuilder(rows = sourceRowsFromSource(), selectedPath = null)
     .join('');
   const selected = sourceBuilderRows.find((row) => row.path === sourceBuilderSelectedPath);
   sourceDetailEl.innerHTML = sourceDetailHtml(selected, containerPaths.has(selected?.path));
+  const nameControl = sourceDetailEl.querySelector('[data-source-detail="path"]');
+  if (selected && nameControl && !nameControl.disabled) {
+    nameControl.value = pathEditableName(selected.path);
+  }
   const tagControl = sourceDetailEl.querySelector('[data-source-detail="value"]');
   if (selected?.type === 'NodeLiteral' && tagControl && !tagControl.disabled) {
     tagControl.value = String(selected.value ?? '');
