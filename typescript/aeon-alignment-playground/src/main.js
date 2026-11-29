@@ -2378,6 +2378,10 @@ function renderSourceBuilder(rows = sourceRowsFromSource(), selectedPath = null)
     .join('');
   const selected = sourceBuilderRows.find((row) => row.path === sourceBuilderSelectedPath);
   sourceDetailEl.innerHTML = sourceDetailHtml(selected, containerPaths.has(selected?.path));
+  const tagControl = sourceDetailEl.querySelector('[data-source-detail="value"]');
+  if (selected?.type === 'NodeLiteral' && tagControl && !tagControl.disabled) {
+    tagControl.value = String(selected.value ?? '');
+  }
   updateSourceChildActionState();
   scrollSchemaRuleIntoView(sourceRuleListEl.querySelector('.source-tree-item.is-selected'));
 }
@@ -2474,8 +2478,13 @@ function syncSelectedSourceDetail() {
   }
   setPathControlInvalid(read('path'), false);
   const type = read('type')?.value || sourceBuilderRows[index].type;
-  let value = read('value')?.value ?? sourceBuilderRows[index].value;
-  if (type !== 'NodeLiteral') value = value?.trim();
+  const currentValue = sourceBuilderRows[index].value;
+  let value = read('value')?.value ?? currentValue;
+  if (type !== 'NodeLiteral') {
+    value = value?.trim();
+  } else if (value === String(currentValue ?? '').replace(/\r\n?/g, '\n')) {
+    value = currentValue;
+  }
   if (type === 'NullLiteral' && value?.startsWith('custom:')) {
     value = `custom:${read('null-custom')?.value.trim() ?? value.slice('custom:'.length)}`;
   }
