@@ -1788,7 +1788,8 @@ function parentPath(path) {
 }
 
 function childPath(base, key) {
-  return `${base}.${key}`;
+  const encoded = aeonBindingKey(key);
+  return encoded === key ? `${base}.${key}` : `${base}.[${encoded}]`;
 }
 
 function childSelector(base, key) {
@@ -1833,9 +1834,7 @@ function pathWithEditableName(path, name) {
     return path;
   }
   const base = parentPath(path);
-  if (last.type === 'attr') return attributePath(base, name);
-  const key = aeonBindingKey(name);
-  return key === name ? childPath(base, name) : `${base}.[${key}]`;
+  return last.type === 'attr' ? attributePath(base, name) : childPath(base, name);
 }
 
 function hasDuplicatePath(rows, path, currentPath) {
@@ -1986,8 +1985,7 @@ function sourceTypeOptions(selected) {
     .join('');
 }
 
-function sourceTypeOptionsForRow(row, rows) {
-  const hasChildren = sourceRowHasChildren(row, rows);
+function sourceTypeOptionsForRow(row, hasChildren) {
   if (!hasChildren) {
     return sourceTypeOptions(row.type);
   }
@@ -2192,8 +2190,7 @@ function sourceValueControlHtml(row) {
   return `<textarea data-field="value" rows="2"${disabled}>${value}</textarea>`;
 }
 
-function sourceTreeItemHtml(row, rows, selectedPath) {
-  const hasChildren = sourceRowHasChildren(row, rows);
+function sourceTreeItemHtml(row, hasChildren, selectedPath) {
   const isOpen = sourceBuilderOpenPaths.has(row.path);
   const segments = parseSourceBuilderPath(row.path);
   const isAttribute = segments.at(-1)?.type === 'attr';
@@ -2213,11 +2210,10 @@ function sourceTreeItemHtml(row, rows, selectedPath) {
   `;
 }
 
-function sourceDetailHtml(row, rows) {
+function sourceDetailHtml(row, hasChildren) {
   if (!row) {
     return '<div class="source-empty-detail">Select a binding to edit it.</div>';
   }
-  const hasChildren = sourceRowHasChildren(row, rows);
   const isAttribute = parseSourceBuilderPath(row.path).at(-1)?.type === 'attr';
   const valueLabel = row.type === 'NodeLiteral' ? 'Tag' : 'Value';
   const projectedDisabled = isAttribute ? ' disabled' : '';
@@ -2237,7 +2233,7 @@ function sourceDetailHtml(row, rows) {
       </label>
       <label class="control-field">
         <span>Type</span>
-        <select class="source-type-control" data-source-detail="type">${sourceTypeOptionsForRow(row, rows)}</select>
+        <select class="source-type-control" data-source-detail="type">${sourceTypeOptionsForRow(row, hasChildren)}</select>
       </label>
       <label class="control-field">
         <span>Datatype</span>
@@ -2340,20 +2336,15 @@ function orderSourceRows(rows) {
   return ordered;
 }
 
-function sourceRowIsVisible(row, rows) {
+function sourceRowIsVisible(row, containerPaths) {
   let current = parentPath(row.path);
   while (current && current !== '$') {
-    const parent = rows.find((candidate) => candidate.path === current);
-    if (parent && sourceRowHasChildren(parent, rows) && !sourceBuilderOpenPaths.has(current)) {
+    if (containerPaths.has(current) && !sourceBuilderOpenPaths.has(current)) {
       return false;
     }
     current = parentPath(current);
   }
   return true;
-}
-
-function visibleSourceRows(rows) {
-  return rows.filter((row) => sourceRowIsVisible(row, rows));
 }
 
 function openSourceAncestors(path) {
@@ -2366,22 +2357,27 @@ function openSourceAncestors(path) {
 
 function renderSourceBuilder(rows = sourceRowsFromSource(), selectedPath = null) {
   sourceBuilderRows = orderSourceRows([...rows]);
-  if (!sourceBuilderOpenPathsInitialized) {
-    for (const row of sourceBuilderRows) {
-      if (sourceRowHasChildren(row, sourceBuilderRows)) {
-        sourceBuilderOpenPaths.add(row.path);
-      }
+  const rowsByParent = indexSourceRowsByParent(sourceBuilderRows);
+  const containerPaths = new Set();
+  for (const row of sourceBuilderRows) {
+    if (SOURCE_CONTAINER_TYPES.has(row.type)
+        && rowsByParent.get(row.path)?.some((child) => !isSourceAttribute(child))) {
+      containerPaths.add(row.path);
     }
+  }
+  if (!sourceBuilderOpenPathsInitialized) {
+    sourceBuilderOpenPaths = new Set(containerPaths);
     sourceBuilderOpenPathsInitialized = true;
   }
   sourceBuilderSelectedPath = selectedPath && sourceBuilderRows.some((row) => row.path === selectedPath)
     ? selectedPath
     : sourceBuilderRows[0]?.path ?? null;
-  sourceRuleListEl.innerHTML = visibleSourceRows(sourceBuilderRows)
-    .map((row) => sourceTreeItemHtml(row, sourceBuilderRows, sourceBuilderSelectedPath))
+  sourceRuleListEl.innerHTML = sourceBuilderRows
+    .filter((row) => sourceRowIsVisible(row, containerPaths))
+    .map((row) => sourceTreeItemHtml(row, containerPaths.has(row.path), sourceBuilderSelectedPath))
     .join('');
   const selected = sourceBuilderRows.find((row) => row.path === sourceBuilderSelectedPath);
-  sourceDetailEl.innerHTML = sourceDetailHtml(selected, sourceBuilderRows);
+  sourceDetailEl.innerHTML = sourceDetailHtml(selected, containerPaths.has(selected?.path));
   updateSourceChildActionState();
   scrollSchemaRuleIntoView(sourceRuleListEl.querySelector('.source-tree-item.is-selected'));
 }
@@ -2438,10 +2434,6 @@ function aeonBindingKey(key) {
   return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : JSON.stringify(key);
 }
 
-function sourceRowHasChildren(row, rows) {
-  return SOURCE_CONTAINER_TYPES.has(row.type) && directChildrenForPath(rows, row.path).length > 0;
-}
-
 function selectedSourceRowPath() {
   syncSelectedSourceDetail();
   return sourceBuilderSelectedPath || '$.app';
@@ -2471,14 +2463,19 @@ function syncSelectedSourceDetail() {
   }
   const read = (field) => sourceDetailEl.querySelector(`[data-source-detail="${field}"]`);
   const currentPath = sourceBuilderRows[index].path;
-  const path = pathWithEditableName(currentPath, read('path')?.value ?? pathEditableName(currentPath));
+  const currentName = pathEditableName(currentPath);
+  const editedName = read('path')?.value;
+  const path = editedName === currentName.replace(/[\r\n]/g, '')
+    ? currentPath
+    : pathWithEditableName(currentPath, editedName ?? currentName);
   if (hasDuplicatePath(sourceBuilderRows, path, currentPath)) {
     setPathControlInvalid(read('path'), true, 'Duplicate binding name at this level.');
     return;
   }
   setPathControlInvalid(read('path'), false);
   const type = read('type')?.value || sourceBuilderRows[index].type;
-  let value = read('value')?.value.trim() ?? sourceBuilderRows[index].value;
+  let value = read('value')?.value ?? sourceBuilderRows[index].value;
+  if (type !== 'NodeLiteral') value = value?.trim();
   if (type === 'NullLiteral' && value?.startsWith('custom:')) {
     value = `custom:${read('null-custom')?.value.trim() ?? value.slice('custom:'.length)}`;
   }
@@ -2554,11 +2551,6 @@ function removeSelectedSourceRow() {
   sourceBuilderRows = sourceBuilderRows.filter((row) => row.path !== selected && !isSchemaChildPath(selected, row.path));
   sourceBuilderOpenPaths.delete(selected);
   renderSourceBuilder(sourceBuilderRows, sourceBuilderRows[0]?.path ?? null);
-}
-
-function directChildrenForPath(rows, path) {
-  return rows
-    .filter((row) => row.path !== path && parentPath(row.path) === path && parseSourceBuilderPath(row.path).at(-1)?.type !== 'attr');
 }
 
 function isSourceAttribute(row) {
