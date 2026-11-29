@@ -2138,10 +2138,11 @@ function addSourceAttributeRowsFromValue(value, path, rows, seen) {
   }
 }
 
-function sourceValueControlHtml(row, hasChildren) {
-  const valueDisabled = SOURCE_VALUELESS_CONTAINER_TYPES.has(row.type) || (row.type === 'NodeLiteral' && hasChildren);
+function sourceValueControlHtml(row) {
+  const nodeKey = row.type === 'NodeLiteral' ? parseSourceBuilderPath(row.path).at(-1)?.key : undefined;
+  const valueDisabled = SOURCE_VALUELESS_CONTAINER_TYPES.has(row.type) || nodeKey !== undefined;
   const disabled = valueDisabled ? ' disabled' : '';
-  const value = escapeHtml(row.value ?? sourceDefaultValueForType(row.type));
+  const value = escapeHtml(nodeKey ?? row.value ?? sourceDefaultValueForType(row.type));
   if (row.type === 'BooleanLiteral') {
     return `<select data-field="value"${disabled}>
       <option value="true"${row.value !== 'false' ? ' selected' : ''}>true</option>
@@ -2238,7 +2239,7 @@ function sourceDetailHtml(row, rows) {
       </label>
       <label class="control-field source-detail-value">
         <span>${valueLabel}</span>
-        ${sourceValueControlHtml(row, hasChildren).replaceAll('data-field=', 'data-source-detail=')}
+        ${sourceValueControlHtml(row).replaceAll('data-field=', 'data-source-detail=')}
       </label>
       <label class="inline-toggle source-detail-projection">
         <input data-source-detail="projected" type="checkbox"${projectedChecked}${projectedDisabled} />
@@ -2562,6 +2563,7 @@ function renderSourceAttributes(rows, path) {
     return '';
   }
   const body = attrs.map((row) => {
+    if (row.type === 'NodeLiteral') return renderSourceNode(row, rows, 0);
     const key = parseSourceBuilderPath(row.path).at(-1)?.key ?? 'attr';
     const datatype = row.datatype ? `:${row.datatype}` : '';
     return `${aeonBindingKey(key)}${datatype} = ${sourceLiteral(row)}`;
@@ -2576,9 +2578,24 @@ function renderAnonymousSourceHead(row, rows) {
 }
 
 function renderAnonymousSourceValue(row, rows, depth = 0) {
+  if (row.type === 'NodeLiteral') return renderSourceNode(row, rows, depth);
   const head = renderAnonymousSourceHead(row, rows);
   const value = renderSourceValue(row, rows, depth);
   return head ? `${head} = ${value}` : value;
+}
+
+function renderSourceNode(row, rows, depth) {
+  const segment = parseSourceBuilderPath(row.path).at(-1);
+  const tag = aeonBindingKey(segment?.key ?? (row.value || 'node'));
+  const attributes = renderSourceAttributes(rows, row.path);
+  const datatype = row.datatype && row.datatype !== 'node' ? `:${row.datatype}` : '';
+  const children = directChildrenForPath(rows, row.path);
+  const head = `${tag}${attributes}${datatype}`;
+  if (children.length === 0) return `<${head}>`;
+
+  const indent = '  '.repeat(depth);
+  const values = children.map((child) => `${indent}  ${renderAnonymousSourceValue(child, rows, depth + 1)}`);
+  return `<${head}(\n${values.join('\n')}\n${indent})>`;
 }
 
 function renderSourceValue(row, rows, depth = 0) {
@@ -2593,10 +2610,6 @@ function renderSourceValue(row, rows, depth = 0) {
     const values = children.map((child) => `${childIndent}${renderAnonymousSourceValue(child, rows, depth + 1)}`);
     const [open, close] = row.type === 'TupleNode' ? ['(', ')'] : ['[', ']'];
     return `${open}\n${values.join(',\n')}\n${indent}${close}`;
-  }
-  if (row.type === 'NodeLiteral') {
-    const values = children.map((child) => `${childIndent}${renderAnonymousSourceValue(child, rows, depth + 1)}`);
-    return `<${aeonBindingKey(row.value || 'node')}(\n${values.join('\n')}\n${indent})>`;
   }
   const bindings = children.map((child) => renderSourceBinding(child, rows, depth + 1));
   return `{\n${bindings.join('\n')}\n${indent}}`;
@@ -2619,17 +2632,18 @@ function sourceLiteral(row) {
   if (row.type === 'ObjectNode') return '{}';
   if (row.type === 'ListNode') return '[]';
   if (row.type === 'TupleNode') return '()';
-  if (row.type === 'NodeLiteral') return `<${aeonBindingKey(value || 'node')}()>`;
   return value || sourceDefaultValueForType(row.type);
 }
 
 function renderSourceBinding(row, rows, depth = 0) {
+  const indent = '  '.repeat(depth);
+  if (row.type === 'NodeLiteral') return `${indent}${renderSourceNode(row, rows, depth)}`;
   const segments = parseSourceBuilderPath(row.path);
   const last = segments.at(-1);
   const key = last?.type === 'key' ? last.key : `item${last?.index ?? 0}`;
   const datatype = row.datatype ? `:${row.datatype}` : '';
   const attrs = renderSourceAttributes(rows, row.path);
-  return `${'  '.repeat(depth)}${aeonBindingKey(key)}${attrs}${datatype} = ${renderSourceValue(row, rows, depth)}`;
+  return `${indent}${aeonBindingKey(key)}${attrs}${datatype} = ${renderSourceValue(row, rows, depth)}`;
 }
 
 function buildSourceFromBuilder() {

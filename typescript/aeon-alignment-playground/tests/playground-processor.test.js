@@ -197,7 +197,7 @@ test('published playground processors accept SANSA address literal boundaries', 
     'a:sansa = $.name/* block */',
     'b:sansa = $.name// line',
     'c:list = [$.name]',
-    'd:node = <tag($.name)>',
+    '<d($.name)>',
     'e:tuple = ($.name)',
   ].join('\n');
   const options = buildOptions('strict');
@@ -706,7 +706,6 @@ for (const [engine, processSource] of [
     for (const [selector, code] of [
       ['$.*&key("x")', 'SANSA_RESOLVE_UNSUPPORTED_PROPERTY_SCOPE'],
       ['$.*&tag("book")', 'SANSA_RESOLVE_UNSUPPORTED_PROPERTY_SCOPE'],
-      ['$.*&headTag("book")', 'SANSA_RESOLVE_UNSUPPORTED_PROPERTY_SCOPE'],
       ["$.\\X\\", 'SANSA_RESOLVE_UNSUPPORTED_IDENTITY'],
     ]) {
       for (const required of [false, true]) {
@@ -722,6 +721,19 @@ for (const [engine, processSource] of [
         assert.deepEqual(result.diagnostics.errors, result.errors);
       }
     }
+  });
+
+  test(`${engine} rejects the retired headTag spelling during schema decoding`, async () => {
+    await assert.rejects(
+      processSource('<book>', {
+        ...buildOptions('strict'),
+        schemaEnabled: true,
+        schemaText: JSON.stringify({
+          rules: [{selector: '$.*&headTag("book")', constraints: {type: 'NodeLiteral'}}],
+        }),
+      }),
+      {name: 'SchemaCodecError', message: /Unknown property selector/},
+    );
   });
 
   test(`${engine} keeps supported schema matches and successful empty selections distinct`, async () => {
