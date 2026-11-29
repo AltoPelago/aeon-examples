@@ -2271,7 +2271,7 @@ function sourceRowsFromSource() {
   const seen = new Set();
   for (const event of result.events ?? []) {
     const path = formatPath(event.path);
-    if (!path || path === '$' || path.includes('[*]') || event.sourcePlane === 'header' || seen.has(path)) {
+    if (!path || path === '$' || event.sourcePlane === 'header' || seen.has(path)) {
       continue;
     }
     const type = sourceTypeForEvent(event);
