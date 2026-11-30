@@ -1,10 +1,9 @@
-# SANSA child identity selectors — unpublished candidate
+# SANSA child identity selectors
 
-These assets require the coordinated AEON/SANSA child identity candidate. The
-published-package examples elsewhere in this repository retain their release
-pins. This example does not claim that those released versions support it.
+These assets work with the published AEON `0.18.0-rc.1` and SANSA
+`0.16.0-rc.1` packages pinned by the Query Explorer.
 
-Open `inventory.aeon` in the candidate SANSA source playground. Resolve:
+With that graph, resolve this address in `inventory.aeon`:
 
 ```sansa
 $.inventory.items.\item1\.\name1\
@@ -37,9 +36,9 @@ to resolve it. `copy = ~inventory.items[0].name` is a structural clone reference
 Neither `~$.inventory.items.\item1\` nor its `~>` form is admitted.
 Identity strings do not become canonical storage/event paths or authorisation.
 
-## Verify with a selected candidate graph
+## Verify with the published graph
 
-After building/installing the candidate graph, supply the actual file URLs for
+After installing the Query Explorer dependencies from its lockfile, supply the file URLs for
 Core, the SDK's `sansa` export, and SANSA. They must belong to the same verified
 graph; the script does not install packages or guess sibling build locations:
 
@@ -50,7 +49,7 @@ node verify.mjs "$AEON_CORE_MODULE" "$AEON_SDK_SANSA_MODULE" "$SANSA_MODULE"
 The script checks concrete values/structural paths before and after reorder,
 original binding handles within one snapshot, direct-child misses, two Query
 records including an empty projection, the exists filter and rejected identity
-references. A missing/unsupported candidate fails explicitly.
+references. An incompatible graph fails explicitly.
 
 The SANSA candidate also supplies [full reorder/subtree workflows](https://github.com/AltoPelago/sansa/blob/feat/child-identity-playground/docs/child-identity-workflows.md)
 with four source snapshots and an explicit candidate consumer-graph verifier.

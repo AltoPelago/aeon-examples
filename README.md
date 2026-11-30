@@ -65,8 +65,7 @@ python -m unittest discover -s python -p 'test_*.py'
 | [Schema Policy Showcase](./shared/schema-policy-showcase/) | Comparative schema behavior: open vs closed world, reference allowed vs forbidden, and direct-literal requirements over the same AEON document. |
 
 Shared source/target fixtures: [SANSA child identity selectors](./shared/sansa-child-identities/)
-require an explicitly selected candidate graph. Existing runnable examples keep
-the published versions listed above.
+run against the same published AEON and SANSA packages as the Query Explorer.
 
 ## Repository Hygiene
 

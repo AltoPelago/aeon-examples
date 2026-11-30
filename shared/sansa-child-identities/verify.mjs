@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-// Select the candidate graph explicitly. Never silently substitute released pins.
+// Select the same installed package graph for all three entry points.
 const modules = process.argv.slice(2);
 if (modules.length !== 3 || modules.some(value => !value.startsWith('file:'))) {
-  throw new Error('Usage: node verify.mjs <core file: URL> <sdk/sansa file: URL> <sansa file: URL> (candidate builds required)');
+  throw new Error('Usage: node verify.mjs <core file: URL> <sdk/sansa file: URL> <sansa file: URL>');
 }
 const [{compile}, {createAeonNamespace}, {parseAddress, resolveAddress, evaluateQuery}] = await Promise.all(modules.map(value => import(value)));
 const source = readFileSync(new URL('./inventory.aeon', import.meta.url), 'utf8');
