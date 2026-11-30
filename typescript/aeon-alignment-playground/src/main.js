@@ -864,7 +864,7 @@ function readNestedValue(root, segments) {
   return value;
 }
 
-function valueFromFinalizedPath(path, document) {
+function valueFromFinalizedPath(path, document, sourcePlane) {
   if (!document || typeof path !== 'string') {
     return undefined;
   }
@@ -875,7 +875,7 @@ function valueFromFinalizedPath(path, document) {
   }
 
   const first = segments[0];
-  if (typeof first === 'string' && first.startsWith('aeon:')) {
+  if (sourcePlane === 'header' && typeof first === 'string' && first.startsWith('aeon:')) {
     const headerKey = first.slice('aeon:'.length);
     return readNestedValue(document.header ?? document, [headerKey, ...segments.slice(1)]);
   }
@@ -893,7 +893,7 @@ function formatAesValue(event, document) {
   if (event.value !== null && event.value !== undefined) {
     return formatAesCell(event.value);
   }
-  const finalizedValue = valueFromFinalizedPath(event.path, document);
+  const finalizedValue = valueFromFinalizedPath(event.path, document, event.sourcePlane);
   if (finalizedValue !== undefined && (finalizedValue === null || typeof finalizedValue !== 'object')) {
     return formatAesCell(finalizedValue);
   }
@@ -1770,6 +1770,10 @@ function updateSchemaChildActionState() {
 }
 
 function parentPath(path) {
+  const last = parseSourceBuilderPath(path).at(-1);
+  if (last?.end === path.length) {
+    return path.slice(0, last.start);
+  }
   const attribute = path.lastIndexOf('.@.');
   if (attribute >= 0) {
     const tail = path.slice(attribute + 3);
@@ -1784,7 +1788,8 @@ function parentPath(path) {
 }
 
 function childPath(base, key) {
-  return `${base}.${key}`;
+  const encoded = aeonBindingKey(key);
+  return encoded === key ? `${base}.${key}` : `${base}.[${encoded}]`;
 }
 
 function childSelector(base, key) {
@@ -1825,7 +1830,7 @@ function pathAllowsNameEdit(path) {
 
 function pathWithEditableName(path, name) {
   const last = parseSourceBuilderPath(path).at(-1);
-  if (!name || (last?.type !== 'key' && last?.type !== 'attr')) {
+  if (!name || name === last?.key || (last?.type !== 'key' && last?.type !== 'attr')) {
     return path;
   }
   const base = parentPath(path);
@@ -1980,8 +1985,7 @@ function sourceTypeOptions(selected) {
     .join('');
 }
 
-function sourceTypeOptionsForRow(row, rows) {
-  const hasChildren = sourceRowHasChildren(row, rows);
+function sourceTypeOptionsForRow(row, hasChildren) {
   if (!hasChildren) {
     return sourceTypeOptions(row.type);
   }
@@ -2084,7 +2088,7 @@ function addSourceAttributeRows(attributes, ownerPath, rows, seen) {
       rows.push({
         path,
         type,
-        datatype: datatypeName(entry?.datatype) || sourceDatatypeForType(type),
+        datatype: datatypeName(entry?.datatype) || (type === 'NodeLiteral' ? '' : sourceDatatypeForType(type)),
         value: sourceUiValueForValue(entry?.value, type),
       });
       seen.add(path);
@@ -2107,7 +2111,7 @@ function addSourceAnnotationRows(annotations, ownerPath, rows, seen) {
     rows.push({
       path,
       type,
-      datatype: datatypeName(entry?.datatype) || sourceDatatypeForType(type),
+      datatype: datatypeName(entry?.datatype) || (type === 'NodeLiteral' ? '' : sourceDatatypeForType(type)),
       value: sourceUiValueForValue(entry?.value, type),
     });
     seen.add(path);
@@ -2138,10 +2142,11 @@ function addSourceAttributeRowsFromValue(value, path, rows, seen) {
   }
 }
 
-function sourceValueControlHtml(row, hasChildren) {
-  const valueDisabled = SOURCE_VALUELESS_CONTAINER_TYPES.has(row.type) || (row.type === 'NodeLiteral' && hasChildren);
+function sourceValueControlHtml(row) {
+  const nodeKey = row.type === 'NodeLiteral' ? parseSourceBuilderPath(row.path).at(-1)?.key : undefined;
+  const valueDisabled = SOURCE_VALUELESS_CONTAINER_TYPES.has(row.type) || nodeKey !== undefined;
   const disabled = valueDisabled ? ' disabled' : '';
-  const value = escapeHtml(row.value ?? sourceDefaultValueForType(row.type));
+  const value = escapeHtml(nodeKey ?? row.value ?? sourceDefaultValueForType(row.type));
   if (row.type === 'BooleanLiteral') {
     return `<select data-field="value"${disabled}>
       <option value="true"${row.value !== 'false' ? ' selected' : ''}>true</option>
@@ -2185,8 +2190,7 @@ function sourceValueControlHtml(row, hasChildren) {
   return `<textarea data-field="value" rows="2"${disabled}>${value}</textarea>`;
 }
 
-function sourceTreeItemHtml(row, rows, selectedPath) {
-  const hasChildren = sourceRowHasChildren(row, rows);
+function sourceTreeItemHtml(row, hasChildren, selectedPath) {
   const isOpen = sourceBuilderOpenPaths.has(row.path);
   const segments = parseSourceBuilderPath(row.path);
   const isAttribute = segments.at(-1)?.type === 'attr';
@@ -2206,11 +2210,10 @@ function sourceTreeItemHtml(row, rows, selectedPath) {
   `;
 }
 
-function sourceDetailHtml(row, rows) {
+function sourceDetailHtml(row, hasChildren) {
   if (!row) {
     return '<div class="source-empty-detail">Select a binding to edit it.</div>';
   }
-  const hasChildren = sourceRowHasChildren(row, rows);
   const isAttribute = parseSourceBuilderPath(row.path).at(-1)?.type === 'attr';
   const valueLabel = row.type === 'NodeLiteral' ? 'Tag' : 'Value';
   const projectedDisabled = isAttribute ? ' disabled' : '';
@@ -2230,7 +2233,7 @@ function sourceDetailHtml(row, rows) {
       </label>
       <label class="control-field">
         <span>Type</span>
-        <select class="source-type-control" data-source-detail="type">${sourceTypeOptionsForRow(row, rows)}</select>
+        <select class="source-type-control" data-source-detail="type">${sourceTypeOptionsForRow(row, hasChildren)}</select>
       </label>
       <label class="control-field">
         <span>Datatype</span>
@@ -2238,7 +2241,7 @@ function sourceDetailHtml(row, rows) {
       </label>
       <label class="control-field source-detail-value">
         <span>${valueLabel}</span>
-        ${sourceValueControlHtml(row, hasChildren).replaceAll('data-field=', 'data-source-detail=')}
+        ${sourceValueControlHtml(row).replaceAll('data-field=', 'data-source-detail=')}
       </label>
       <label class="inline-toggle source-detail-projection">
         <input data-source-detail="projected" type="checkbox"${projectedChecked}${projectedDisabled} />
@@ -2264,7 +2267,7 @@ function sourceRowsFromSource() {
   const seen = new Set();
   for (const event of result.events ?? []) {
     const path = formatPath(event.path);
-    if (!path || path === '$' || path.includes('[*]') || path.startsWith('$.["aeon:') || seen.has(path)) {
+    if (!path || path === '$' || event.sourcePlane === 'header' || seen.has(path)) {
       continue;
     }
     const type = sourceTypeForEvent(event);
@@ -2272,7 +2275,7 @@ function sourceRowsFromSource() {
     rows.push({
       path,
       type,
-      datatype: event.datatype ?? (isAnonymousIndexed ? '' : sourceDatatypeForType(type)),
+      datatype: event.datatype ?? (isAnonymousIndexed || type === 'NodeLiteral' ? '' : sourceDatatypeForType(type)),
       value: sourceUiValueForEvent(event, type),
     });
     seen.add(path);
@@ -2292,12 +2295,8 @@ function sourceRowsFromSource() {
     }));
 }
 
-function orderSourceRows(rows) {
-  const pathSet = new Set(rows.map((row) => row.path));
-  const visited = new Set();
-  const ordered = [];
+function indexSourceRowsByParent(rows) {
   const childrenByParent = new Map();
-
   for (const row of rows) {
     const parent = parentPath(row.path);
     if (!childrenByParent.has(parent)) {
@@ -2305,7 +2304,14 @@ function orderSourceRows(rows) {
     }
     childrenByParent.get(parent).push(row);
   }
+  return childrenByParent;
+}
 
+function orderSourceRows(rows) {
+  const pathSet = new Set(rows.map((row) => row.path));
+  const visited = new Set();
+  const ordered = [];
+  const childrenByParent = indexSourceRowsByParent(rows);
   const append = (row) => {
     if (!row?.path || visited.has(row.path)) {
       return;
@@ -2330,20 +2336,15 @@ function orderSourceRows(rows) {
   return ordered;
 }
 
-function sourceRowIsVisible(row, rows) {
+function sourceRowIsVisible(row, containerPaths) {
   let current = parentPath(row.path);
   while (current && current !== '$') {
-    const parent = rows.find((candidate) => candidate.path === current);
-    if (parent && sourceRowHasChildren(parent, rows) && !sourceBuilderOpenPaths.has(current)) {
+    if (containerPaths.has(current) && !sourceBuilderOpenPaths.has(current)) {
       return false;
     }
     current = parentPath(current);
   }
   return true;
-}
-
-function visibleSourceRows(rows) {
-  return rows.filter((row) => sourceRowIsVisible(row, rows));
 }
 
 function openSourceAncestors(path) {
@@ -2356,22 +2357,35 @@ function openSourceAncestors(path) {
 
 function renderSourceBuilder(rows = sourceRowsFromSource(), selectedPath = null) {
   sourceBuilderRows = orderSourceRows([...rows]);
-  if (!sourceBuilderOpenPathsInitialized) {
-    for (const row of sourceBuilderRows) {
-      if (sourceRowHasChildren(row, sourceBuilderRows)) {
-        sourceBuilderOpenPaths.add(row.path);
-      }
+  const rowsByParent = indexSourceRowsByParent(sourceBuilderRows);
+  const containerPaths = new Set();
+  for (const row of sourceBuilderRows) {
+    if (SOURCE_CONTAINER_TYPES.has(row.type)
+        && rowsByParent.get(row.path)?.some((child) => !isSourceAttribute(child))) {
+      containerPaths.add(row.path);
     }
+  }
+  if (!sourceBuilderOpenPathsInitialized) {
+    sourceBuilderOpenPaths = new Set(containerPaths);
     sourceBuilderOpenPathsInitialized = true;
   }
   sourceBuilderSelectedPath = selectedPath && sourceBuilderRows.some((row) => row.path === selectedPath)
     ? selectedPath
     : sourceBuilderRows[0]?.path ?? null;
-  sourceRuleListEl.innerHTML = visibleSourceRows(sourceBuilderRows)
-    .map((row) => sourceTreeItemHtml(row, sourceBuilderRows, sourceBuilderSelectedPath))
+  sourceRuleListEl.innerHTML = sourceBuilderRows
+    .filter((row) => sourceRowIsVisible(row, containerPaths))
+    .map((row) => sourceTreeItemHtml(row, containerPaths.has(row.path), sourceBuilderSelectedPath))
     .join('');
   const selected = sourceBuilderRows.find((row) => row.path === sourceBuilderSelectedPath);
-  sourceDetailEl.innerHTML = sourceDetailHtml(selected, sourceBuilderRows);
+  sourceDetailEl.innerHTML = sourceDetailHtml(selected, containerPaths.has(selected?.path));
+  const nameControl = sourceDetailEl.querySelector('[data-source-detail="path"]');
+  if (selected && nameControl && !nameControl.disabled) {
+    nameControl.value = pathEditableName(selected.path);
+  }
+  const tagControl = sourceDetailEl.querySelector('[data-source-detail="value"]');
+  if (selected?.type === 'NodeLiteral' && tagControl && !tagControl.disabled) {
+    tagControl.value = String(selected.value ?? '');
+  }
   updateSourceChildActionState();
   scrollSchemaRuleIntoView(sourceRuleListEl.querySelector('.source-tree-item.is-selected'));
 }
@@ -2405,31 +2419,27 @@ function parseSourceBuilderPath(path) {
     return [];
   }
   const segments = [];
-  const pattern = /\.@\.([A-Za-z_][A-Za-z0-9_-]*)|\.@\.\["((?:[^"\\]|\\.)*)"\]|\.@\.\['((?:[^'\\]|\\.)*)'\]|\.([A-Za-z_][A-Za-z0-9_-]*|"([^"\\]|\\.)*"|'([^'\\]|\\.)*')|\[(\d+)\]|\["((?:[^"\\]|\\.)*)"\]|\['((?:[^'\\]|\\.)*)'\]/g;
+  const pattern = /\.@\.([A-Za-z_][A-Za-z0-9_-]*)|\.@\.\["((?:[^"\\]|\\.)*)"\]|\.@\.\['((?:[^'\\]|\\.)*)'\]|\.([A-Za-z_][A-Za-z0-9_-]*|"([^"\\]|\\.)*"|'([^'\\]|\\.)*')|\[(\d+)\]|\.?\["((?:[^"\\]|\\.)*)"\]|\.?\['((?:[^'\\]|\\.)*)'\]/g;
   let match;
   while ((match = pattern.exec(path)) !== null) {
     const token = match[0];
+    const span = { start: match.index, end: pattern.lastIndex };
     if (match[1] !== undefined || match[2] !== undefined || match[3] !== undefined) {
-      segments.push({ type: 'attr', key: match[1] ?? (match[2] !== undefined ? JSON.parse(`"${match[2]}"`) : match[3]) });
-    } else if (token.startsWith('.')) {
-      const key = token.slice(1);
-      segments.push({ type: 'key', key: key.startsWith('"') ? JSON.parse(key) : key.startsWith("'") ? key.slice(1, -1) : key });
-    } else if (match[7] !== undefined) {
-      segments.push({ type: 'index', index: Number.parseInt(match[7], 10) });
+      segments.push({ type: 'attr', key: match[1] ?? (match[2] !== undefined ? JSON.parse(`"${match[2]}"`) : match[3]), ...span });
     } else if (match[8] !== undefined || match[9] !== undefined) {
-      segments.push({ type: 'key', key: match[8] !== undefined ? JSON.parse(`"${match[8]}"`) : match[9] });
+      segments.push({ type: 'key', key: match[8] !== undefined ? JSON.parse(`"${match[8]}"`) : match[9], ...span });
+    } else if (match[4] !== undefined) {
+      const key = token.slice(1);
+      segments.push({ type: 'key', key: key.startsWith('"') ? JSON.parse(key) : key.startsWith("'") ? key.slice(1, -1) : key, ...span });
+    } else if (match[7] !== undefined) {
+      segments.push({ type: 'index', index: Number.parseInt(match[7], 10), ...span });
     }
   }
   return segments;
 }
 
 function aeonBindingKey(key) {
-  return /^[A-Za-z_][A-Za-z0-9_-]*$/.test(key) ? key : JSON.stringify(key);
-}
-
-function sourceRowHasChildren(row, rows) {
-  return SOURCE_CONTAINER_TYPES.has(row.type)
-    && rows.some((candidate) => candidate !== row && parentPath(candidate.path) === row.path && !candidate.path.includes('.@.'));
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : JSON.stringify(key);
 }
 
 function selectedSourceRowPath() {
@@ -2461,14 +2471,24 @@ function syncSelectedSourceDetail() {
   }
   const read = (field) => sourceDetailEl.querySelector(`[data-source-detail="${field}"]`);
   const currentPath = sourceBuilderRows[index].path;
-  const path = pathWithEditableName(currentPath, read('path')?.value.trim() || pathEditableName(currentPath));
+  const currentName = pathEditableName(currentPath);
+  const editedName = read('path')?.value;
+  const path = editedName === currentName.replace(/[\r\n]/g, '')
+    ? currentPath
+    : pathWithEditableName(currentPath, editedName ?? currentName);
   if (hasDuplicatePath(sourceBuilderRows, path, currentPath)) {
     setPathControlInvalid(read('path'), true, 'Duplicate binding name at this level.');
     return;
   }
   setPathControlInvalid(read('path'), false);
   const type = read('type')?.value || sourceBuilderRows[index].type;
-  let value = read('value')?.value.trim() ?? sourceBuilderRows[index].value;
+  const currentValue = sourceBuilderRows[index].value;
+  let value = read('value')?.value ?? currentValue;
+  if (type !== 'NodeLiteral') {
+    value = value?.trim();
+  } else if (value === String(currentValue ?? '').replace(/\r\n?/g, '\n')) {
+    value = currentValue;
+  }
   if (type === 'NullLiteral' && value?.startsWith('custom:')) {
     value = `custom:${read('null-custom')?.value.trim() ?? value.slice('custom:'.length)}`;
   }
@@ -2546,22 +2566,17 @@ function removeSelectedSourceRow() {
   renderSourceBuilder(sourceBuilderRows, sourceBuilderRows[0]?.path ?? null);
 }
 
-function directChildrenForPath(rows, path) {
-  return rows
-    .filter((row) => row.path !== path && parentPath(row.path) === path && parseSourceBuilderPath(row.path).at(-1)?.type !== 'attr');
+function isSourceAttribute(row) {
+  return parseSourceBuilderPath(row.path).at(-1)?.type === 'attr';
 }
 
-function attributeRowsForPath(rows, path) {
-  return rows
-    .filter((row) => row.path.startsWith(`${path}.@.`) && parentPath(row.path) === path);
-}
-
-function renderSourceAttributes(rows, path) {
-  const attrs = attributeRowsForPath(rows, path);
+function renderSourceAttributes(rowsByParent, path) {
+  const attrs = (rowsByParent.get(path) ?? []).filter(isSourceAttribute);
   if (attrs.length === 0) {
     return '';
   }
   const body = attrs.map((row) => {
+    if (row.type === 'NodeLiteral') return renderSourceNode(row, rowsByParent, 0);
     const key = parseSourceBuilderPath(row.path).at(-1)?.key ?? 'attr';
     const datatype = row.datatype ? `:${row.datatype}` : '';
     return `${aeonBindingKey(key)}${datatype} = ${sourceLiteral(row)}`;
@@ -2569,20 +2584,37 @@ function renderSourceAttributes(rows, path) {
   return ` @{${body}}`;
 }
 
-function renderAnonymousSourceHead(row, rows) {
-  const attrs = renderSourceAttributes(rows, row.path).trimStart();
+function renderAnonymousSourceHead(row, rowsByParent) {
+  const attrs = renderSourceAttributes(rowsByParent, row.path).trimStart();
   const datatype = row.datatype ? `:${row.datatype}` : '';
   return `${attrs}${datatype}`;
 }
 
-function renderAnonymousSourceValue(row, rows, depth = 0) {
-  const head = renderAnonymousSourceHead(row, rows);
-  const value = renderSourceValue(row, rows, depth);
+function renderAnonymousSourceValue(row, rowsByParent, depth = 0) {
+  if (row.type === 'NodeLiteral') return renderSourceNode(row, rowsByParent, depth);
+  const head = renderAnonymousSourceHead(row, rowsByParent);
+  const value = renderSourceValue(row, rowsByParent, depth);
   return head ? `${head} = ${value}` : value;
 }
 
-function renderSourceValue(row, rows, depth = 0) {
-  const children = SOURCE_CONTAINER_TYPES.has(row.type) ? directChildrenForPath(rows, row.path) : [];
+function renderSourceNode(row, rowsByParent, depth) {
+  const segment = parseSourceBuilderPath(row.path).at(-1);
+  const tag = aeonBindingKey(segment?.key ?? (row.value || 'node'));
+  const attributes = renderSourceAttributes(rowsByParent, row.path);
+  const datatype = row.datatype ? `:${row.datatype}` : '';
+  const children = (rowsByParent.get(row.path) ?? []).filter((child) => !isSourceAttribute(child));
+  const head = `${tag}${attributes}${datatype}`;
+  if (children.length === 0) return `<${head}>`;
+
+  const indent = '  '.repeat(depth);
+  const values = children.map((child) => `${indent}  ${renderAnonymousSourceValue(child, rowsByParent, depth + 1)}`);
+  return `<${head}(\n${values.join('\n')}\n${indent})>`;
+}
+
+function renderSourceValue(row, rowsByParent, depth = 0) {
+  const children = SOURCE_CONTAINER_TYPES.has(row.type)
+    ? (rowsByParent.get(row.path) ?? []).filter((child) => !isSourceAttribute(child))
+    : [];
   if (children.length === 0) {
     return sourceLiteral(row);
   }
@@ -2590,15 +2622,11 @@ function renderSourceValue(row, rows, depth = 0) {
   const childIndent = '  '.repeat(depth + 1);
   const isArrayLike = row.type === 'ListNode' || row.type === 'TupleNode';
   if (isArrayLike) {
-    const values = children.map((child) => `${childIndent}${renderAnonymousSourceValue(child, rows, depth + 1)}`);
+    const values = children.map((child) => `${childIndent}${renderAnonymousSourceValue(child, rowsByParent, depth + 1)}`);
     const [open, close] = row.type === 'TupleNode' ? ['(', ')'] : ['[', ']'];
     return `${open}\n${values.join(',\n')}\n${indent}${close}`;
   }
-  if (row.type === 'NodeLiteral') {
-    const values = children.map((child) => `${childIndent}${renderAnonymousSourceValue(child, rows, depth + 1)}`);
-    return `<${aeonBindingKey(row.value || 'node')}(\n${values.join('\n')}\n${indent})>`;
-  }
-  const bindings = children.map((child) => renderSourceBinding(child, rows, depth + 1));
+  const bindings = children.map((child) => renderSourceBinding(child, rowsByParent, depth + 1));
   return `{\n${bindings.join('\n')}\n${indent}}`;
 }
 
@@ -2619,25 +2647,29 @@ function sourceLiteral(row) {
   if (row.type === 'ObjectNode') return '{}';
   if (row.type === 'ListNode') return '[]';
   if (row.type === 'TupleNode') return '()';
-  if (row.type === 'NodeLiteral') return `<${aeonBindingKey(value || 'node')}()>`;
   return value || sourceDefaultValueForType(row.type);
 }
 
-function renderSourceBinding(row, rows, depth = 0) {
+function renderSourceBinding(row, rowsByParent, depth = 0) {
+  const indent = '  '.repeat(depth);
+  if (row.type === 'NodeLiteral') return `${indent}${renderSourceNode(row, rowsByParent, depth)}`;
   const segments = parseSourceBuilderPath(row.path);
   const last = segments.at(-1);
   const key = last?.type === 'key' ? last.key : `item${last?.index ?? 0}`;
   const datatype = row.datatype ? `:${row.datatype}` : '';
-  const attrs = renderSourceAttributes(rows, row.path);
-  return `${'  '.repeat(depth)}${aeonBindingKey(key)}${attrs}${datatype} = ${renderSourceValue(row, rows, depth)}`;
+  const attrs = renderSourceAttributes(rowsByParent, row.path);
+  return `${indent}${aeonBindingKey(key)}${attrs}${datatype} = ${renderSourceValue(row, rowsByParent, depth)}`;
 }
 
 function buildSourceFromBuilder() {
   const rows = orderSourceRows(readSourceBuilderRows());
+  const rowsByParent = indexSourceRowsByParent(rows);
   const topLevel = rows
-    .filter((row) => parseSourceBuilderPath(row.path).length === 1 && !parseSourceBuilderPath(row.path).some((segment) => segment.type === 'attr'))
-    .filter((row) => !row.path.includes('.@.'));
-  return topLevel.map((row) => renderSourceBinding(row, rows)).join('\n\n');
+    .filter((row) => {
+      const segments = parseSourceBuilderPath(row.path);
+      return segments.length === 1 && segments[0].type === 'key';
+    });
+  return topLevel.map((row) => renderSourceBinding(row, rowsByParent)).join('\n\n');
 }
 
 async function applySample(name) {

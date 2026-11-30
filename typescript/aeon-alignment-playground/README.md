@@ -29,7 +29,10 @@ From this directory:
 npm install --ignore-scripts
 ```
 
-This example pins published AEON 0.17.0 and independently versioned SANSA 0.15.0.
+This example pins published AEON `0.18.0-rc.1` and SANSA `0.16.0-rc.1`.
+The source builder emits intrinsic node tags. In named scopes the binding key
+is the tag, while indexed slots keep their own editable tag. See the
+[0.18.0 migration guide](https://github.com/AltoPelago/aeon/blob/de691abe8c1f16493f45720fd753547cf126f62f/docs/migration-0.18.0.md).
 Before installing, run `npm run check:npm-package-age` from the repository
 root. Its seven-day third-party quarantine explicitly exempts the first-party
 AltoPelago release packages. This example also ships an `.npmrc` with
@@ -87,7 +90,7 @@ diagnostics mismatch; canonical output, event families and data are still
 compared independently without discarding diagnostic messages or spans.
 
 The former canonical-reference TODO regressions are ordinary passing assertions
-against published 0.17.0 packages. Default reference-safe ordering preserves
+against the published RC packages. Default reference-safe ordering preserves
 reference legality and chooses the smallest eligible key at each step. Both
 engines must preserve round-trip payloads and canonical fixed points; separate
 tests check clone/pointer forms and targets without comparing authored spans or
@@ -117,8 +120,9 @@ before reusing stored canonical bytes or numeric clarifier ASTs.
 The optional AEOS-shaped validator uses the playground's event-summary namespace.
 It supports its existing structural selectors, patterns, descendants and filters.
 That namespace does not advertise child-identity or property inspection, so schema
-selectors containing identities, `&key`, `&tag` or `&headTag` produce explicit
-SANSA diagnostics in the `schema_validation` phase in both engines. A parser
+selectors containing identities, `&key` or `&tag` produce explicit
+SANSA diagnostics in the `schema_validation` phase in both engines. Schema
+decoding rejects the retired `&headTag` syntax. A parser
 accepting the syntax does not add the missing host capability. Successful empty
 selections remain valid for optional rules; unresolved selectors never silently
 drop their constraints. This does not change inert SANSA literals in source data

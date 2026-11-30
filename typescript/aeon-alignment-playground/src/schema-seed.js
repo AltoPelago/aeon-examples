@@ -86,10 +86,6 @@ function schemaConstraintsForEvent(event) {
   return constraints;
 }
 
-function isHeaderPath(path) {
-  return path.startsWith('$.["aeon:');
-}
-
 export function seedSchemaFromAeonSource(source, options = {}) {
   const result = compile(source, {
     recovery: true,
@@ -102,7 +98,7 @@ export function seedSchemaFromAeonSource(source, options = {}) {
   const rulesByPath = new Map();
   for (const event of result.events ?? []) {
     const path = formatPath(event.path);
-    if (isHeaderPath(path) || rulesByPath.has(path)) {
+    if (event.sourcePlane === 'header' || rulesByPath.has(path)) {
       continue;
     }
     rulesByPath.set(path, {

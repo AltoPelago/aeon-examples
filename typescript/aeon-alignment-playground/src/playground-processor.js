@@ -35,10 +35,6 @@ async function loadDefaultWasmInput() {
   return defaultWasmInputPromise;
 }
 
-function isHeaderSummaryEvent(event) {
-  return typeof event.key === 'string' && event.key.startsWith('aeon:');
-}
-
 function headerFieldPath(key) {
   return `$.["aeon:${key}"]`;
 }
@@ -68,11 +64,12 @@ function summarizeHeaderFields(header) {
       key: `aeon:${key}`,
       datatype: null,
       valueType: valueTypeName(value),
+      sourcePlane: 'header',
     }));
 }
 
 function selectVisibleEventSummary(events, header, scope) {
-  const bodyEvents = events.filter((event) => !isHeaderSummaryEvent(event));
+  const bodyEvents = normalizeTsEvents(events.filter((event) => event.sourcePlane !== 'header'));
   const headerEvents = summarizeHeaderFields(header);
 
   if (scope === 'header') {
@@ -141,6 +138,7 @@ function normalizeEngineResult(engine, result) {
       value: event.value,
       raw: event.raw,
       span: event.span ?? null,
+      ...(event.sourcePlane === 'header' ? { sourcePlane: 'header' } : {}),
     })),
     diagnostics: { errors, warnings },
     errors,
@@ -536,8 +534,7 @@ function validateSchemaEvents(rawEvents, schema) {
     return { ok: true, errors: [], warnings: [] };
   }
 
-  const events = normalizeSchemaEvents(rawEvents)
-    .filter((event) => !event.path.startsWith('$.[\"aeon:'));
+  const events = normalizeSchemaEvents(rawEvents.filter((event) => event.sourcePlane !== 'header'));
   const errors = [];
   const { matchSets: selectorMatchSets, errors: selectorErrors } = buildSchemaSelectorMatchSets(
     schema.rules,
@@ -732,7 +729,7 @@ export async function processWithTypeScriptCore(source, options) {
       finalized: null,
       annotations,
       events: selectVisibleEventSummary(
-        normalizeTsEvents(compileResult.events),
+        compileResult.events,
         compileResult.header,
         options.finalizeScope,
       ),
@@ -748,7 +745,7 @@ export async function processWithTypeScriptCore(source, options) {
       finalized: null,
       annotations,
       events: selectVisibleEventSummary(
-        normalizeTsEvents(compileResult.events),
+        compileResult.events,
         compileResult.header,
         options.finalizeScope,
       ),
@@ -778,7 +775,7 @@ export async function processWithTypeScriptCore(source, options) {
     finalized: finalized.document,
     annotations,
     events: selectVisibleEventSummary(
-      normalizeTsEvents(compileResult.events),
+      compileResult.events,
       compileResult.header,
       options.finalizeScope,
     ),
@@ -795,17 +792,18 @@ export async function processWithTypeScriptCore(source, options) {
 export async function processWithRustWasm(source, options, initInput = undefined) {
   const runtime = await loadAeonWasm(initInput ?? await loadDefaultWasmInput());
   const schema = parseSchemaOption(options);
-  const result = normalizeEngineResult('rust-wasm', runtime.processAeon(source, {
+  const nativeResult = runtime.processAeon(source, {
     ...options,
     validationMode: options.validationMode === 'transport' ? 'loose' : options.validationMode,
-  }));
+  });
+  const result = normalizeEngineResult('rust-wasm', nativeResult);
   result.errors = normalizeDiagnosticSpansForSource(result.errors, source, options);
   result.warnings = normalizeDiagnosticSpansForSource(result.warnings, source, options);
   result.diagnostics = {
     errors: result.errors,
     warnings: result.warnings,
   };
-  const schemaResult = validateSchemaEvents(result.events, schema);
+  const schemaResult = validateSchemaEvents(nativeResult.events ?? [], schema);
   if (!schemaResult.ok) {
     const errors = [...result.errors, ...schemaResult.errors];
     return {

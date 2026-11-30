@@ -197,7 +197,7 @@ test('published playground processors accept SANSA address literal boundaries', 
     'a:sansa = $.name/* block */',
     'b:sansa = $.name// line',
     'c:list = [$.name]',
-    'd:node = <tag($.name)>',
+    '<d($.name)>',
     'e:tuple = ($.name)',
   ].join('\n');
   const options = buildOptions('strict');
@@ -226,6 +226,30 @@ test('published playground processors accept SANSA address literal boundaries', 
   assert.deepEqual(rust.ok, typescript.ok);
   assert.deepEqual(rust.events, typescript.events);
   assert.deepEqual(rust.diagnostics, typescript.diagnostics);
+});
+
+test('published playground keeps quoted aeon-prefixed node tags in the payload', async () => {
+  const source = 'aeon:profile = "core"\n<"aeon:demo":node>';
+  const path = '$.["aeon:demo"]';
+  const options = {
+    ...buildOptions('strict'),
+    finalizeScope: 'full',
+    schemaEnabled: true,
+    schemaText: JSON.stringify({
+      rules: [{path, constraints: {type: 'NodeLiteral', datatype: 'node', required: true}}],
+    }),
+  };
+  const typescript = await processWithTypeScriptCore(source, options);
+  const rust = await processWithRustWasm(source, options, readFileSync(PACKAGE_WASM_ARTIFACT));
+
+  assert.equal(typescript.ok, true, JSON.stringify(typescript.errors));
+  assert.equal(rust.ok, true, JSON.stringify(rust.errors));
+  assert.deepEqual(rust.events, typescript.events);
+  assert.deepEqual(typescript.events.map(({path, sourcePlane}) => [path, sourcePlane]), [
+    ['$.["aeon:profile"]', 'header'],
+    [path, undefined],
+  ]);
+  assert.deepEqual(seedSchemaFromAeonSource(source).map((rule) => rule.path), [path]);
 });
 
 test('typescript playground exposes structured annotation stream records', async () => {
@@ -706,7 +730,6 @@ for (const [engine, processSource] of [
     for (const [selector, code] of [
       ['$.*&key("x")', 'SANSA_RESOLVE_UNSUPPORTED_PROPERTY_SCOPE'],
       ['$.*&tag("book")', 'SANSA_RESOLVE_UNSUPPORTED_PROPERTY_SCOPE'],
-      ['$.*&headTag("book")', 'SANSA_RESOLVE_UNSUPPORTED_PROPERTY_SCOPE'],
       ["$.\\X\\", 'SANSA_RESOLVE_UNSUPPORTED_IDENTITY'],
     ]) {
       for (const required of [false, true]) {
@@ -722,6 +745,19 @@ for (const [engine, processSource] of [
         assert.deepEqual(result.diagnostics.errors, result.errors);
       }
     }
+  });
+
+  test(`${engine} rejects the retired headTag spelling during schema decoding`, async () => {
+    await assert.rejects(
+      processSource('<book>', {
+        ...buildOptions('strict'),
+        schemaEnabled: true,
+        schemaText: JSON.stringify({
+          rules: [{selector: '$.*&headTag("book")', constraints: {type: 'NodeLiteral'}}],
+        }),
+      }),
+      {name: 'SchemaCodecError', message: /Unknown property selector/},
+    );
   });
 
   test(`${engine} keeps supported schema matches and successful empty selections distinct`, async () => {
