@@ -17,8 +17,8 @@ npm start
 npm test
 ```
 
-This example pins published AEON SDK **0.17.0** and independently versioned SANSA
-**0.15.0**. The repository's seven-day third-party quarantine explicitly exempts
+This example pins published AEON SDK **0.18.0-rc.1** and independently versioned SANSA
+**0.16.0-rc.1**. The repository's seven-day third-party quarantine explicitly exempts
 first-party AltoPelago releases. The example-local `.npmrc` disables dependency
 lifecycle scripts. No sibling repositories or private archives are required. These published RC
 packages do not imply stable-release or deployment acceptance.
@@ -62,11 +62,11 @@ exact monetary calculations. The adapter keeps the canonical `numericLexeme`
 Omit the option for the adapter's lossless numeric-string default, which avoids
 rounding large integers such as `9007199254740993` through a JavaScript number.
 
-Use the published adapter rather than reconstructing bindings from native event
-paths: AEON 0.15.0 exposes portable `NodeHead` topology, PascalCase representation
-names, and distinct key/head attributes and identities. See the
-[migration guide](https://github.com/AltoPelago/aeon/blob/main/docs/migration-0.15.0.md).
-Tests cover those distinctions, header/body scopes, symbols and reduced-date/WTC
+The published adapter exposes intrinsic node tags and direct child paths.
+For `<tag @{role = "button"}("hello")>`, `$.tag[0]` selects the string and `$.tag.@.role`
+selects an authored role attribute. See the
+[migration guide](https://github.com/AltoPelago/aeon/blob/de691abe8c1f16493f45720fd753547cf126f62f/docs/migration-0.18.0.md).
+Tests cover tagged nodes, header/body scopes, symbols and reduced-date/WTC
 payloads. Namespace inspection preserves AEON scalar families; it does not make
 symbols losslessly representable in strict JSON or turn reduced dates into
 resolved instants. The inventory loader deliberately requires successful JSON
@@ -84,6 +84,5 @@ transactions or a cost-based query optimizer.
 - `src/index.ts`: console walkthrough, usable from any working directory after build.
 - `src/explorer.test.ts`: query, provenance, adapter and error-path regressions.
 
-The unpublished [child identity example](../../shared/sansa-child-identities/)
-demonstrates the candidate selector extension separately. This explorer retains
-its published pins and does not acquire that capability through documentation.
+The [child identity example](../../shared/sansa-child-identities/) exercises
+direct-child identity selectors against the same published packages.

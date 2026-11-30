@@ -84,18 +84,17 @@ test('display formatting handles scalar and binding-set results without changing
   assert.equal(bindings.type, 'bindingSet');
 });
 
-test('0.15 adapter keeps binding and node-head metadata and content distinct', () => {
-  const { namespace } = readAeonNamespace(String.raw`value\BINDING\@{keyMeta = "outer"} = <tag\HEAD\@{role = "button"}("hello")>`);
-  const binding = resolveRequired('$.value', namespace)[0];
-  const head = resolveRequired('$.value[0]%NodeHead', namespace)[0];
-  assert.equal(binding.identity, 'BINDING');
-  assert.equal(binding.representationKind, 'NodeLiteral');
-  assert.equal(head.identity, 'HEAD');
-  assert.equal(head.representationKind, 'NodeHead');
-  assert.equal(resolveRequired('$.value.@.keyMeta', namespace)[0].value, 'outer');
-  assert.equal(resolveRequired('$.value[0].@.role', namespace)[0].value, 'button');
-  assert.equal(resolveRequired('$.value[0][0]', namespace)[0].value, 'hello');
-  assert.equal(namespace.parent?.(head), binding);
+test('adapter exposes intrinsic tagged nodes and direct child paths', () => {
+  const { namespace } = readAeonNamespace(String.raw`<tag\HEAD\@{role = "button"}("hello", <leaf>)>`);
+  const node = resolveRequired('$.tag&tag("tag")', namespace)[0];
+  const child = resolveRequired('$.tag[0]', namespace)[0];
+  assert.equal(node.identity, 'HEAD');
+  assert.equal(node.representationKind, 'NodeLiteral');
+  assert.equal(resolveRequired('$.tag.@.role', namespace)[0].value, 'button');
+  assert.equal(child.value, 'hello');
+  assert.equal(namespace.parent?.(child), node);
+  assert.equal(resolveRequired('$.tag[1]&tag("leaf")', namespace)[0].representationKind, 'NodeLiteral');
+  assert.throws(() => resolveRequired('$.tag[0][0]', namespace), /No bindings found/);
 });
 
 test('adapter preserves symbols and Core reduced-date/WTC payloads without JSON conversion', () => {

@@ -1,7 +1,6 @@
 # Release integration
 
-Follow the [shared AEON 0.17.0 checklist](https://github.com/AltoPelago/roadmap/blob/main/aeon/work-in-progress/release-0.17.0-checklist.md)
-for the coordinated beta → RC → stable cycle. This repository keeps its own
+Follow the coordinated beta → RC → stable cycle. This repository keeps its own
 revision/version; it does not inherit AEON's package number or imply simultaneous
 publication.
 
@@ -23,9 +22,8 @@ digest. Keep existing review, packaging and publication requirements.
 
 ## Repository checks
 
-Use candidate dependency pins in an explicit integration checkout/configuration;
-keep the normal runnable examples on verified stable packages until final
-adoption. Run the README's hygiene/install-policy checks and affected TypeScript,
+The node-model integration qualifies runnable examples against the exact
+published AEON 0.18.0-rc.1 packages. Run the README's hygiene/install-policy checks and affected TypeScript,
 Rust and Python examples against actual registry packages with exact pins and
 locks. Preserve the npm package-age policy: record a wait or explicit reviewed
 exception for a fresh candidate, never silently disable the check. Test native
