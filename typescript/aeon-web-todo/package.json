@@ -19,7 +19,7 @@
     "vite": "7.3.1"
   },
   "dependencies": {
-    "@altopelago/aeon-sdk": "0.18.0-rc.1"
+    "@altopelago/aeon-sdk": "0.18.0"
   },
   "overrides": {
     "postcss": "8.5.18"
