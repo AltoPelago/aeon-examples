@@ -1,7 +1,7 @@
 # SANSA child identity selectors
 
-These assets work with the published AEON `0.18.0` and SANSA
-`0.16.0` packages pinned by the Query Explorer.
+These assets work with the published AEON `0.18.1` and SANSA
+`0.16.1` packages pinned by the Query Explorer.
 
 With that graph, resolve this address in `inventory.aeon`:
 
