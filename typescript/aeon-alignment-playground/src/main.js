@@ -864,7 +864,7 @@ function readNestedValue(root, segments) {
   return value;
 }
 
-function valueFromFinalizedPath(path, document, sourcePlane) {
+function valueFromFinalizedPath(path, document, sourcePlane, scope) {
   if (!document || typeof path !== 'string') {
     return undefined;
   }
@@ -874,26 +874,20 @@ function valueFromFinalizedPath(path, document, sourcePlane) {
     return document;
   }
 
-  const first = segments[0];
-  if (sourcePlane === 'header' && typeof first === 'string' && first.startsWith('aeon:')) {
-    const headerKey = first.slice('aeon:'.length);
-    return readNestedValue(document.header ?? document, [headerKey, ...segments.slice(1)]);
-  }
-
-  const bodyRoot = document && typeof document === 'object' && 'payload' in document
-    ? document.payload
+  const root = scope === 'full'
+    ? (sourcePlane === 'header' ? document.header : document.payload)
     : document;
-  return readNestedValue(bodyRoot, segments);
+  return readNestedValue(root, segments);
 }
 
-function formatAesValue(event, document) {
+function formatAesValue(event, document, scope) {
   if (event.raw !== null && event.raw !== undefined) {
     return String(event.raw);
   }
   if (event.value !== null && event.value !== undefined) {
     return formatAesCell(event.value);
   }
-  const finalizedValue = valueFromFinalizedPath(event.path, document, event.sourcePlane);
+  const finalizedValue = valueFromFinalizedPath(event.path, document, event.sourcePlane, scope);
   if (finalizedValue !== undefined && (finalizedValue === null || typeof finalizedValue !== 'object')) {
     return formatAesCell(finalizedValue);
   }
@@ -905,7 +899,7 @@ function padCell(value, width) {
   return `${text}${' '.repeat(Math.max(0, width - text.length))}`;
 }
 
-function renderAesTable(events, document) {
+function renderAesTable(events, document, scope) {
   if (!events || events.length === 0) {
     return 'No AES events available.';
   }
@@ -916,7 +910,7 @@ function renderAesTable(events, document) {
     formatAesCell(event.key),
     formatAesCell(event.valueType),
     formatAesCell(event.datatype),
-    formatAesValue(event, document),
+    formatAesValue(event, document, scope),
   ]);
   const headers = ['#', 'Path', 'Key', 'Value Type', 'Datatype', 'Value'];
   const widths = headers.map((header, column) => Math.max(
@@ -935,7 +929,7 @@ function renderAesTable(events, document) {
 
 function renderResult(result, options) {
   outputState.canonical = result.canonical?.text ?? '';
-  outputState.aes = renderAesTable(result.events ?? [], result.finalized?.document);
+  outputState.aes = renderAesTable(result.events ?? [], result.finalized?.document, options.finalizeScope);
   outputState.finalized = result.finalized?.document !== null && result.finalized?.document !== undefined
     ? JSON.stringify(result.finalized.document, null, 2)
     : 'Unavailable in "none" mode.';
@@ -1149,7 +1143,7 @@ async function runComparison() {
   try {
     const { tsResult, rustResult } = await compareEngines(sourceEl.value, options);
     outputState.canonical = tsResult.canonical?.text ?? '';
-    outputState.aes = renderAesTable(tsResult.events ?? [], tsResult.finalized?.document);
+    outputState.aes = renderAesTable(tsResult.events ?? [], tsResult.finalized?.document, options.finalizeScope);
     outputState.finalized = tsResult.finalized?.document !== null && tsResult.finalized?.document !== undefined
       ? JSON.stringify(tsResult.finalized.document, null, 2)
       : 'Unavailable in "none" mode.';

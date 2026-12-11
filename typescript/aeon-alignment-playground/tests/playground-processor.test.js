@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { canonicalize } from '@altopelago/aeon-canonical';
 import { compile } from '@altopelago/aeon-core';
 
@@ -14,7 +14,7 @@ import { seedSchemaFromAeonSource } from '../src/schema-seed.js';
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const LOCAL_WASM_ARTIFACT = resolve(
   TEST_DIR,
-  '../../../../aeon/implementations/typescript/packages/wasm/pkg/aeon_wasm_bg.wasm',
+  process.env.AEON_LOCAL_WASM_ARTIFACT ?? '../../../../aeon/implementations/typescript/packages/wasm/pkg/aeon_wasm_bg.wasm',
 );
 
 const PACKAGE_WASM_ARTIFACT = resolve(
@@ -22,12 +22,10 @@ const PACKAGE_WASM_ARTIFACT = resolve(
   '../pkg/aeon_wasm_bg.wasm',
 );
 
-const PRIMARY_WASM_ARTIFACT = PACKAGE_WASM_ARTIFACT;
-const testLocalWasm = process.env.AEON_TEST_LOCAL === '1' && existsSync(LOCAL_WASM_ARTIFACT);
-const WASM_ARTIFACTS = [
-  { name: 'package rust wasm', path: PACKAGE_WASM_ARTIFACT },
-  ...(testLocalWasm ? [{ name: 'local rust wasm', path: LOCAL_WASM_ARTIFACT }] : []),
-];
+const testLocalWasm = process.env.AEON_TEST_LOCAL === '1';
+// The WASM loader retains the first instance in this process.
+const wasmBytes = readFileSync(testLocalWasm ? LOCAL_WASM_ARTIFACT : PACKAGE_WASM_ARTIFACT);
+const wasmLabel = testLocalWasm ? 'local rust wasm' : 'package rust wasm';
 
 function referenceGraph(source) {
   const result = compile(source);
@@ -100,55 +98,51 @@ for (const fixture of fixtures) {
   }
 }
 
-for (const wasmArtifact of WASM_ARTIFACTS) {
-  for (const fixture of fixtures) {
-    const comparison = fixture.diagnosticDifferences ? 'preserves documented diagnostic differences' : 'matches typescript playground output';
-    test(`${wasmArtifact.name} ${comparison}: ${fixture.name}`, async () => {
-      const options = buildOptions(fixture.validationMode);
-      const typescript = await processWithTypeScriptCore(fixture.source, options);
-      const rust = await processWithRustWasm(
-        fixture.source,
-        options,
-        readFileSync(wasmArtifact.path),
-      );
+for (const fixture of fixtures) {
+  const comparison = fixture.diagnosticDifferences ? 'preserves documented diagnostic differences' : 'matches typescript playground output';
+  test(`${wasmLabel} ${comparison}: ${fixture.name}`, async () => {
+    const options = buildOptions(fixture.validationMode);
+    const typescript = await processWithTypeScriptCore(fixture.source, options);
+    const rust = await processWithRustWasm(
+      fixture.source,
+      options,
+      wasmBytes,
+    );
+    assert.deepEqual(rust.ok, typescript.ok);
+    assert.deepEqual(rust.canonical, typescript.canonical);
+    assert.deepEqual(rust.finalized, typescript.finalized);
+    assert.deepEqual(rust.annotations, typescript.annotations);
+    assert.deepEqual(rust.events, typescript.events);
+    if (fixture.canonicalReferenceRoundTrip) {
+      const reparsed = await processWithRustWasm(rust.canonical.text, options, wasmBytes);
+      assert.deepEqual(reparsed.finalized, rust.finalized);
+      assert.deepEqual(reparsed.errors.map(error => error.code), rust.errors.map(error => error.code));
+      assert.equal(reparsed.canonical.text, rust.canonical.text);
+      assert.deepEqual(referenceGraph(rust.canonical.text), referenceGraph(fixture.source));
+    }
+    if (fixture.diagnosticDifferences) {
+      // Keep the known wording/range difference visible in the comparison UI.
+      // Assert it explicitly instead of deleting messages/spans from normalization.
+      const stable = ({ code, path, phase }) => ({ code, path, phase });
+      assert.deepEqual(rust.errors.map(stable), typescript.errors.map(stable));
+      assert.deepEqual(rust.warnings, typescript.warnings);
+      assert.equal(rust.errors.length, 1);
+      assert.equal(rust.errors[0].message, fixture.diagnosticDifferences.rustMessage);
+      assert.equal(typescript.errors[0].message, fixture.diagnosticDifferences.typescriptMessage);
+      assert.equal(rust.errors[0].span.start.column, fixture.diagnosticDifferences.rustStartColumn);
+      assert.equal(typescript.errors[0].span.start.column, fixture.diagnosticDifferences.typescriptStartColumn);
+      assert.deepEqual(rust.errors[0].span.end, typescript.errors[0].span.end);
+    } else {
+      assert.deepEqual(rust.diagnostics, typescript.diagnostics);
+    }
+  });}
 
-      assert.deepEqual(rust.ok, typescript.ok);
-      assert.deepEqual(rust.canonical, typescript.canonical);
-      assert.deepEqual(rust.finalized, typescript.finalized);
-      assert.deepEqual(rust.annotations, typescript.annotations);
-      assert.deepEqual(rust.events, typescript.events);
-      if (fixture.canonicalReferenceRoundTrip) {
-        const reparsed = await processWithRustWasm(rust.canonical.text, options, readFileSync(wasmArtifact.path));
-        assert.deepEqual(reparsed.finalized, rust.finalized);
-        assert.deepEqual(reparsed.errors.map(error => error.code), rust.errors.map(error => error.code));
-        assert.equal(reparsed.canonical.text, rust.canonical.text);
-        assert.deepEqual(referenceGraph(rust.canonical.text), referenceGraph(fixture.source));
-      }
-      if (fixture.diagnosticDifferences) {
-        // Keep the known wording/range difference visible in the comparison UI.
-        // Assert it explicitly instead of deleting messages/spans from normalization.
-        const stable = ({ code, path, phase }) => ({ code, path, phase });
-        assert.deepEqual(rust.errors.map(stable), typescript.errors.map(stable));
-        assert.deepEqual(rust.warnings, typescript.warnings);
-        assert.equal(rust.errors.length, 1);
-        assert.equal(rust.errors[0].message, fixture.diagnosticDifferences.rustMessage);
-        assert.equal(typescript.errors[0].message, fixture.diagnosticDifferences.typescriptMessage);
-        assert.equal(rust.errors[0].span.start.column, fixture.diagnosticDifferences.rustStartColumn);
-        assert.equal(typescript.errors[0].span.start.column, fixture.diagnosticDifferences.typescriptStartColumn);
-        assert.deepEqual(rust.errors[0].span.end, typescript.errors[0].span.end);
-      } else {
-        assert.deepEqual(rust.diagnostics, typescript.diagnostics);
-      }
-    });
-  }
-}
-
-test('published canonical default chooses the smallest eligible key and rejects authored forward references', async () => {
+test('canonical default chooses the smallest eligible key and rejects authored forward references', async () => {
   const source = 'd=3\nc=2\nb=~c\na=1';
   const options = buildOptions('transport');
   for (const process of [
     input => processWithTypeScriptCore(input, options),
-    input => processWithRustWasm(input, options, readFileSync(PACKAGE_WASM_ARTIFACT)),
+    input => processWithRustWasm(input, options, wasmBytes),
   ]) {
     const result = await process(source);
     assert.equal(result.ok, true);
@@ -170,9 +164,9 @@ test('local rust wasm playground adapter accepts SANSA address literals', async 
   }
 
   const { loadAeonWasm } = await import(
-    '../../../../aeon/implementations/typescript/packages/wasm/dist/index.js'
+    pathToFileURL(resolve(dirname(LOCAL_WASM_ARTIFACT), '../dist/index.js')).href
   );
-  const runtime = await loadAeonWasm(readFileSync(LOCAL_WASM_ARTIFACT));
+  const runtime = await loadAeonWasm(wasmBytes);
   const result = runtime.processAeon('csv:sansa = $.inventory:csv[","]\nctx:sansa = ?.name\n', {
     ...buildOptions('strict'),
     validationMode: 'strict',
@@ -192,7 +186,7 @@ test('local rust wasm playground adapter accepts SANSA address literals', async 
   });
 });
 
-test('published playground processors accept SANSA address literal boundaries', async () => {
+test('playground processors accept SANSA address literal boundaries', async () => {
   const source = [
     'a:sansa = $.name/* block */',
     'b:sansa = $.name// line',
@@ -202,7 +196,7 @@ test('published playground processors accept SANSA address literal boundaries', 
   ].join('\n');
   const options = buildOptions('strict');
   const typescript = await processWithTypeScriptCore(source, options);
-  const rust = await processWithRustWasm(source, options, readFileSync(PACKAGE_WASM_ARTIFACT));
+  const rust = await processWithRustWasm(source, options, wasmBytes);
 
   assert.equal(typescript.ok, true);
   assert.deepEqual(typescript.errors, []);
@@ -228,7 +222,7 @@ test('published playground processors accept SANSA address literal boundaries', 
   assert.deepEqual(rust.diagnostics, typescript.diagnostics);
 });
 
-test('published playground keeps quoted aeon-prefixed node tags in the payload', async () => {
+test('playground keeps quoted aeon-prefixed node tags in the payload', async () => {
   const source = 'aeon:profile = "core"\n<"aeon:demo":node>';
   const path = '$.["aeon:demo"]';
   const options = {
@@ -240,16 +234,40 @@ test('published playground keeps quoted aeon-prefixed node tags in the payload',
     }),
   };
   const typescript = await processWithTypeScriptCore(source, options);
-  const rust = await processWithRustWasm(source, options, readFileSync(PACKAGE_WASM_ARTIFACT));
+  const rust = await processWithRustWasm(source, options, wasmBytes);
 
   assert.equal(typescript.ok, true, JSON.stringify(typescript.errors));
   assert.equal(rust.ok, true, JSON.stringify(rust.errors));
   assert.deepEqual(rust.events, typescript.events);
   assert.deepEqual(typescript.events.map(({path, sourcePlane}) => [path, sourcePlane]), [
-    ['$.["aeon:profile"]', 'header'],
+    ['$.<"aeon">.profile', 'header'],
     [path, undefined],
   ]);
   assert.deepEqual(seedSchemaFromAeonSource(source).map((rule) => rule.path), [path]);
+});
+
+test('playground keeps nested header and colliding body events in their own scopes', async () => {
+  const source = [
+    'aeon:header={poem={title="header"}, version=2}',
+    '"aeon:poem"={title="body"}',
+    'aeon={poem="ordinary"}',
+  ].join('\n');
+  const headerPaths = ['$.<"aeon">.poem', '$.<"aeon">.version', '$.<"aeon">.poem.title'];
+  const bodyPaths = ['$.["aeon:poem"]', '$.["aeon:poem"].title', '$.aeon', '$.aeon.poem'];
+  for (const [scope, paths] of [
+    ['full', [...headerPaths, ...bodyPaths]],
+    ['header', headerPaths],
+    ['payload', bodyPaths],
+  ]) {
+    const options = { ...buildOptions('transport'), finalizeScope: scope };
+    const typescript = await processWithTypeScriptCore(source, options);
+    const rust = await processWithRustWasm(source, options, wasmBytes);
+    assert.deepEqual(typescript.errors, []);
+    assert.deepEqual(rust.errors, []);
+    assert.deepEqual(typescript.events.map((event) => event.path), paths);
+    assert.deepEqual(rust.events, typescript.events);
+    assert.deepEqual(rust.finalized, typescript.finalized);
+  }
 });
 
 test('typescript playground exposes structured annotation stream records', async () => {
@@ -299,10 +317,10 @@ test('typescript playground preserves structured headers with comment trivia bef
   assert.deepEqual(
     result.events.map((event) => event.path),
     [
-      '$.["aeon:mode"]',
-      '$.["aeon:encoding"]',
-      '$.["aeon:profile"]',
-      '$.["aeon:version"]',
+      '$.<"aeon">.mode',
+      '$.<"aeon">.encoding',
+      '$.<"aeon">.profile',
+      '$.<"aeon">.version',
     ],
   );
 });
@@ -650,7 +668,7 @@ test('playground validation mode does not duplicate tokenized structured headers
     finalizeScope: 'full',
   };
   const typescript = await processWithTypeScriptCore(source, options);
-  const rust = await processWithRustWasm(source, options, readFileSync(PRIMARY_WASM_ARTIFACT));
+  const rust = await processWithRustWasm(source, options, wasmBytes);
 
   assert.deepEqual(typescript.errors, []);
   assert.deepEqual(rust.errors, []);
@@ -658,9 +676,14 @@ test('playground validation mode does not duplicate tokenized structured headers
   assert.deepEqual(rust.finalized, typescript.finalized);
   assert.deepEqual(
     typescript.events.map((event) => event.path),
-    ['$.["aeon:mode"]', '$.["aeon:encoding"]'],
+    ['$.<"aeon">.mode', '$.<"aeon">.encoding'],
   );
-  assert.deepEqual(rust.events, typescript.events);
+  assert.deepEqual(typescript.events.map((event) => event.datatype), ['string', 'string']);
+  // The published RC omits datatype on top-level header rows; the fixed local build retains it.
+  const expected = testLocalWasm
+    ? typescript.events
+    : typescript.events.map((event) => ({ ...event, datatype: null }));
+  assert.deepEqual(rust.events, expected);
 });
 
 test('typescript playground finalizes anonymous attributed children', async () => {
@@ -710,7 +733,7 @@ test('rust wasm playground adapter emits the normalized engine shape', async () 
   const result = await processWithRustWasm(
     'state:toggle = on\n',
     buildOptions('strict'),
-    readFileSync(PRIMARY_WASM_ARTIFACT),
+    wasmBytes,
   );
 
   assert.equal(result.engine, 'rust-wasm');
@@ -723,7 +746,7 @@ test('rust wasm playground adapter emits the normalized engine shape', async () 
 
 for (const [engine, processSource] of [
   ['typescript', (source, options) => processWithTypeScriptCore(source, options)],
-  ['package rust wasm', (source, options) => processWithRustWasm(source, options, readFileSync(PACKAGE_WASM_ARTIFACT))],
+  [wasmLabel, (source, options) => processWithRustWasm(source, options, wasmBytes)],
 ]) {
   test(`${engine} rejects unresolved schema selectors without dropping their constraints`, async () => {
     const source = String.raw`x\X\:number = 42`;

@@ -29,7 +29,7 @@ From this directory:
 npm install --ignore-scripts
 ```
 
-This example pins published AEON `0.18.1` and SANSA `0.16.1`.
+This example pins published AEON `0.19.0-rc.1` and SANSA `0.17.0`.
 The source builder emits intrinsic node tags. In named scopes the binding key
 is the tag, while indexed slots keep their own editable tag. See the
 [0.18.0 migration guide](https://github.com/AltoPelago/aeon/blob/de691abe8c1f16493f45720fd753547cf126f62f/docs/migration-0.18.0.md).
@@ -70,11 +70,15 @@ npm run test:playground
 The default tests use the installed npm WASM binary, including SANSA literals,
 symbols, reduced dates/WTC, second 60, authored fractional precision and
 canonical trimtick/backtick payloads. They do not silently prefer a sibling
-checkout. To additionally test a built local WASM binary:
+checkout. To run the suite in a separate process against the fixed local WASM binary:
 
 ```bash
 AEON_TEST_LOCAL=1 npm run test:playground
 ```
+
+Set `AEON_LOCAL_WASM_ARTIFACT` to the absolute path of a WASM binary built in a
+different checkout. The binary and the built wrapper must belong to the same
+checkout.
 
 The same command also tests the editor's trimtick token pattern: a single `>`
 with optional SPACE/TAB before the backtick is highlighted as a trimtick string;
@@ -83,7 +87,10 @@ a parser or canonical-writer behavior change.
 
 The comparison normalizes native string-spelling labels, identifies WTC
 separately from ordinary datetime, retains authored header order, and supplies
-the known finalization phase for TypeScript finalizer diagnostics. Symbol JSON
+the known finalization phase for TypeScript finalizer diagnostics. Header rows
+use `$.<"aeon">` addresses. The selected view controls which source planes appear
+in the event table. On the published candidate, Rust omits the datatype for
+top-level header bindings and Compare reports that difference. Symbol JSON
 rejection currently differs between engines in diagnostic wording and start
 span. Those exact differences are regression-tested and remain visible as a
 diagnostics mismatch; canonical output, event families and data are still

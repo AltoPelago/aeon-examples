@@ -35,10 +35,6 @@ async function loadDefaultWasmInput() {
   return defaultWasmInputPromise;
 }
 
-function headerFieldPath(key) {
-  return `$.["aeon:${key}"]`;
-}
-
 function valueTypeName(value) {
   return normalizeValueType(value?.valueType ?? value?.type ?? 'Unknown');
 }
@@ -53,43 +49,29 @@ function normalizeValueType(valueType, canonicalValue) {
   return valueType;
 }
 
-function summarizeHeaderFields(header) {
-  if (!header?.fields) {
-    return [];
-  }
-
-  return Array.from(header.fields.entries())
-    .map(([key, value]) => ({
-      path: headerFieldPath(key),
-      key: `aeon:${key}`,
-      datatype: null,
-      valueType: valueTypeName(value),
-      sourcePlane: 'header',
-    }));
-}
-
-function selectVisibleEventSummary(events, header, scope) {
-  const bodyEvents = normalizeTsEvents(events.filter((event) => event.sourcePlane !== 'header'));
-  const headerEvents = summarizeHeaderFields(header);
-
-  if (scope === 'header') {
-    return headerEvents;
-  }
-
-  if (scope === 'full') {
-    return [...headerEvents, ...bodyEvents];
-  }
-
-  return bodyEvents;
+function selectVisibleEvents(events, scope) {
+  return events.filter((event) => {
+    const isHeader = event.sourcePlane === 'header';
+    return scope === 'full' || (scope === 'header' ? isHeader : !isHeader);
+  });
 }
 
 function normalizeTsEvents(events) {
-  return events.map((event) => ({
-    path: formatPath(event.path),
-    key: event.key,
-    datatype: event.datatype ?? null,
-    valueType: normalizeValueType(valueTypeName(event.value), event.value?.value),
-    }));
+  const headerFields = [];
+  const remainingEvents = [];
+  for (const event of events) {
+    const normalized = {
+      path: formatPath(event.path),
+      key: event.key,
+      datatype: event.datatype ?? null,
+      valueType: normalizeValueType(valueTypeName(event.value), event.value?.value),
+      sourcePlane: event.sourcePlane,
+    };
+    // WASM emits the top-level header rows before descendants.
+    const isTopLevelHeader = event.sourcePlane === 'header' && event.path.segments.length === 3;
+    (isTopLevelHeader ? headerFields : remainingEvents).push(normalized);
+  }
+  return headerFields.length === 0 ? remainingEvents : headerFields.concat(remainingEvents);
 }
 
 function normalizeDiagnostic(diag) {
@@ -728,11 +710,7 @@ export async function processWithTypeScriptCore(source, options) {
       canonical: canonical.text,
       finalized: null,
       annotations,
-      events: selectVisibleEventSummary(
-        compileResult.events,
-        compileResult.header,
-        options.finalizeScope,
-      ),
+      events: normalizeTsEvents(selectVisibleEvents(compileResult.events, options.finalizeScope)),
       warnings: [],
       errors: compileResult.errors,
     });
@@ -744,11 +722,7 @@ export async function processWithTypeScriptCore(source, options) {
       canonical: canonical.text,
       finalized: null,
       annotations,
-      events: selectVisibleEventSummary(
-        compileResult.events,
-        compileResult.header,
-        options.finalizeScope,
-      ),
+      events: normalizeTsEvents(selectVisibleEvents(compileResult.events, options.finalizeScope)),
       warnings: schemaResult.warnings,
       errors: schemaResult.errors,
     });
@@ -774,11 +748,7 @@ export async function processWithTypeScriptCore(source, options) {
     canonical: canonical.text,
     finalized: finalized.document,
     annotations,
-    events: selectVisibleEventSummary(
-      compileResult.events,
-      compileResult.header,
-      options.finalizeScope,
-    ),
+    events: normalizeTsEvents(selectVisibleEvents(compileResult.events, options.finalizeScope)),
     warnings: (finalized.meta?.warnings ?? []).map((diagnostic) => ({
       ...diagnostic, phase: diagnostic.phase ?? 'Finalization',
     })),
@@ -796,7 +766,10 @@ export async function processWithRustWasm(source, options, initInput = undefined
     ...options,
     validationMode: options.validationMode === 'transport' ? 'loose' : options.validationMode,
   });
-  const result = normalizeEngineResult('rust-wasm', nativeResult);
+  const result = normalizeEngineResult('rust-wasm', {
+    ...nativeResult,
+    events: selectVisibleEvents(nativeResult.events ?? [], options.finalizeScope),
+  });
   result.errors = normalizeDiagnosticSpansForSource(result.errors, source, options);
   result.warnings = normalizeDiagnosticSpansForSource(result.warnings, source, options);
   result.diagnostics = {
