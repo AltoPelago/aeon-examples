@@ -864,7 +864,7 @@ function readNestedValue(root, segments) {
   return value;
 }
 
-function valueFromFinalizedPath(path, document, sourcePlane, scope) {
+function valueFromFinalizedPath(path, document, sourcePlane, { finalizeScope, materializationMode }) {
   if (!document || typeof path !== 'string') {
     return undefined;
   }
@@ -874,20 +874,25 @@ function valueFromFinalizedPath(path, document, sourcePlane, scope) {
     return document;
   }
 
-  const root = scope === 'full'
+  // Projected sequences can compact indices that AES paths still report as authored.
+  if (materializationMode === 'projected' && segments.some(Number.isInteger)) {
+    return undefined;
+  }
+
+  const root = finalizeScope === 'full'
     ? (sourcePlane === 'header' ? document.header : document.payload)
     : document;
   return readNestedValue(root, segments);
 }
 
-function formatAesValue(event, document, scope) {
+function formatAesValue(event, document, options) {
   if (event.raw !== null && event.raw !== undefined) {
     return String(event.raw);
   }
   if (event.value !== null && event.value !== undefined) {
     return formatAesCell(event.value);
   }
-  const finalizedValue = valueFromFinalizedPath(event.path, document, event.sourcePlane, scope);
+  const finalizedValue = valueFromFinalizedPath(event.path, document, event.sourcePlane, options);
   if (finalizedValue !== undefined && (finalizedValue === null || typeof finalizedValue !== 'object')) {
     return formatAesCell(finalizedValue);
   }
@@ -899,7 +904,7 @@ function padCell(value, width) {
   return `${text}${' '.repeat(Math.max(0, width - text.length))}`;
 }
 
-function renderAesTable(events, document, scope) {
+function renderAesTable(events, document, options) {
   if (!events || events.length === 0) {
     return 'No AES events available.';
   }
@@ -910,14 +915,20 @@ function renderAesTable(events, document, scope) {
     formatAesCell(event.key),
     formatAesCell(event.valueType),
     formatAesCell(event.datatype),
-    formatAesValue(event, document, scope),
+    formatAesValue(event, document, options),
   ]);
   const headers = ['#', 'Path', 'Key', 'Value Type', 'Datatype', 'Value'];
-  const widths = headers.map((header, column) => Math.max(
-    header.length,
-    ...rows.map((row) => row[column].length),
-  ));
-  const formatRow = (row) => row.map((cell, column) => padCell(cell, widths[column])).join('  ');
+  // Keep long paths and values readable without padding each row to their width.
+  const maxPaddedWidth = 48;
+  const widths = headers.map((header) => header.length);
+  for (const row of rows) {
+    for (let column = 0; column < widths.length - 1; column += 1) {
+      widths[column] = Math.max(widths[column], Math.min(row[column].length, maxPaddedWidth));
+    }
+  }
+  const formatRow = (row) => row.map((cell, column) => (
+    column === widths.length - 1 ? cell : padCell(cell, widths[column])
+  )).join('  ');
   const divider = widths.map((width) => '-'.repeat(width)).join('  ');
 
   return [
@@ -929,7 +940,7 @@ function renderAesTable(events, document, scope) {
 
 function renderResult(result, options) {
   outputState.canonical = result.canonical?.text ?? '';
-  outputState.aes = renderAesTable(result.events ?? [], result.finalized?.document, options.finalizeScope);
+  outputState.aes = renderAesTable(result.events ?? [], result.finalized?.document, options);
   outputState.finalized = result.finalized?.document !== null && result.finalized?.document !== undefined
     ? JSON.stringify(result.finalized.document, null, 2)
     : 'Unavailable in "none" mode.';
@@ -1143,7 +1154,7 @@ async function runComparison() {
   try {
     const { tsResult, rustResult } = await compareEngines(sourceEl.value, options);
     outputState.canonical = tsResult.canonical?.text ?? '';
-    outputState.aes = renderAesTable(tsResult.events ?? [], tsResult.finalized?.document, options.finalizeScope);
+    outputState.aes = renderAesTable(tsResult.events ?? [], tsResult.finalized?.document, options);
     outputState.finalized = tsResult.finalized?.document !== null && tsResult.finalized?.document !== undefined
       ? JSON.stringify(tsResult.finalized.document, null, 2)
       : 'Unavailable in "none" mode.';

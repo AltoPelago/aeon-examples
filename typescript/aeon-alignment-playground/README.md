@@ -89,7 +89,9 @@ The comparison normalizes native string-spelling labels, identifies WTC
 separately from ordinary datetime, retains authored header order, and supplies
 the known finalization phase for TypeScript finalizer diagnostics. Header rows
 use `$.<"aeon">` addresses. The selected view controls which source planes appear
-in the event table. On the published candidate, Rust omits the datatype for
+in the event table. Projected JSON can compact sequences, so the table leaves
+values blank when they would have to be inferred from a compacted index.
+On the published candidate, Rust omits the datatype for
 top-level header bindings and Compare reports that difference. Symbol JSON
 rejection currently differs between engines in diagnostic wording and start
 span. Those exact differences are regression-tested and remain visible as a

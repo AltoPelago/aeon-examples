@@ -24,7 +24,10 @@ const PACKAGE_WASM_ARTIFACT = resolve(
 
 const testLocalWasm = process.env.AEON_TEST_LOCAL === '1';
 // The WASM loader retains the first instance in this process.
-const wasmBytes = readFileSync(testLocalWasm ? LOCAL_WASM_ARTIFACT : PACKAGE_WASM_ARTIFACT);
+const { loadAeonWasm } = await import(testLocalWasm
+  ? pathToFileURL(resolve(dirname(LOCAL_WASM_ARTIFACT), '../dist/index.js')).href
+  : '@altopelago/aeon-wasm');
+const wasmRuntime = await loadAeonWasm(readFileSync(testLocalWasm ? LOCAL_WASM_ARTIFACT : PACKAGE_WASM_ARTIFACT));
 const wasmLabel = testLocalWasm ? 'local rust wasm' : 'package rust wasm';
 
 function referenceGraph(source) {
@@ -106,7 +109,7 @@ for (const fixture of fixtures) {
     const rust = await processWithRustWasm(
       fixture.source,
       options,
-      wasmBytes,
+      wasmRuntime,
     );
     assert.deepEqual(rust.ok, typescript.ok);
     assert.deepEqual(rust.canonical, typescript.canonical);
@@ -114,7 +117,7 @@ for (const fixture of fixtures) {
     assert.deepEqual(rust.annotations, typescript.annotations);
     assert.deepEqual(rust.events, typescript.events);
     if (fixture.canonicalReferenceRoundTrip) {
-      const reparsed = await processWithRustWasm(rust.canonical.text, options, wasmBytes);
+      const reparsed = await processWithRustWasm(rust.canonical.text, options, wasmRuntime);
       assert.deepEqual(reparsed.finalized, rust.finalized);
       assert.deepEqual(reparsed.errors.map(error => error.code), rust.errors.map(error => error.code));
       assert.equal(reparsed.canonical.text, rust.canonical.text);
@@ -142,7 +145,7 @@ test('canonical default chooses the smallest eligible key and rejects authored f
   const options = buildOptions('transport');
   for (const process of [
     input => processWithTypeScriptCore(input, options),
-    input => processWithRustWasm(input, options, wasmBytes),
+    input => processWithRustWasm(input, options, wasmRuntime),
   ]) {
     const result = await process(source);
     assert.equal(result.ok, true);
@@ -163,11 +166,7 @@ test('local rust wasm playground adapter accepts SANSA address literals', async 
     return;
   }
 
-  const { loadAeonWasm } = await import(
-    pathToFileURL(resolve(dirname(LOCAL_WASM_ARTIFACT), '../dist/index.js')).href
-  );
-  const runtime = await loadAeonWasm(wasmBytes);
-  const result = runtime.processAeon('csv:sansa = $.inventory:csv[","]\nctx:sansa = ?.name\n', {
+  const result = wasmRuntime.processAeon('csv:sansa = $.inventory:csv[","]\nctx:sansa = ?.name\n', {
     ...buildOptions('strict'),
     validationMode: 'strict',
   });
@@ -196,7 +195,7 @@ test('playground processors accept SANSA address literal boundaries', async () =
   ].join('\n');
   const options = buildOptions('strict');
   const typescript = await processWithTypeScriptCore(source, options);
-  const rust = await processWithRustWasm(source, options, wasmBytes);
+  const rust = await processWithRustWasm(source, options, wasmRuntime);
 
   assert.equal(typescript.ok, true);
   assert.deepEqual(typescript.errors, []);
@@ -234,7 +233,7 @@ test('playground keeps quoted aeon-prefixed node tags in the payload', async () 
     }),
   };
   const typescript = await processWithTypeScriptCore(source, options);
-  const rust = await processWithRustWasm(source, options, wasmBytes);
+  const rust = await processWithRustWasm(source, options, wasmRuntime);
 
   assert.equal(typescript.ok, true, JSON.stringify(typescript.errors));
   assert.equal(rust.ok, true, JSON.stringify(rust.errors));
@@ -261,12 +260,34 @@ test('playground keeps nested header and colliding body events in their own scop
   ]) {
     const options = { ...buildOptions('transport'), finalizeScope: scope };
     const typescript = await processWithTypeScriptCore(source, options);
-    const rust = await processWithRustWasm(source, options, wasmBytes);
+    const rust = await processWithRustWasm(source, options, wasmRuntime);
     assert.deepEqual(typescript.errors, []);
     assert.deepEqual(rust.errors, []);
     assert.deepEqual(typescript.events.map((event) => event.path), paths);
     assert.deepEqual(rust.events, typescript.events);
     assert.deepEqual(rust.finalized, typescript.finalized);
+  }
+});
+
+test('playground checks payload schema while showing only the header', async () => {
+  const options = {
+    ...buildOptions('strict'),
+    finalizeScope: 'header',
+    schemaEnabled: true,
+    schemaText: JSON.stringify({
+      rules: [{ path: '$.body', constraints: { type: 'StringLiteral', required: true } }],
+    }),
+  };
+  for (const processSource of [
+    (source) => processWithTypeScriptCore(source, options),
+    (source) => processWithRustWasm(source, options, wasmRuntime),
+  ]) {
+    const valid = await processSource('aeon:header={body="header"}\nbody:string="payload"');
+    assert.deepEqual(valid.errors, []);
+    assert.deepEqual(valid.finalized.document, { body: 'header' });
+    assert.deepEqual(valid.events.map((event) => event.path), ['$.<"aeon">.body']);
+    const invalid = await processSource('aeon:header={body="header"}');
+    assert.deepEqual(invalid.errors.map(({code}) => code), ['missing_required_field']);
   }
 });
 
@@ -668,7 +689,7 @@ test('playground validation mode does not duplicate tokenized structured headers
     finalizeScope: 'full',
   };
   const typescript = await processWithTypeScriptCore(source, options);
-  const rust = await processWithRustWasm(source, options, wasmBytes);
+  const rust = await processWithRustWasm(source, options, wasmRuntime);
 
   assert.deepEqual(typescript.errors, []);
   assert.deepEqual(rust.errors, []);
@@ -733,7 +754,7 @@ test('rust wasm playground adapter emits the normalized engine shape', async () 
   const result = await processWithRustWasm(
     'state:toggle = on\n',
     buildOptions('strict'),
-    wasmBytes,
+    wasmRuntime,
   );
 
   assert.equal(result.engine, 'rust-wasm');
@@ -746,7 +767,7 @@ test('rust wasm playground adapter emits the normalized engine shape', async () 
 
 for (const [engine, processSource] of [
   ['typescript', (source, options) => processWithTypeScriptCore(source, options)],
-  [wasmLabel, (source, options) => processWithRustWasm(source, options, wasmBytes)],
+  [wasmLabel, (source, options) => processWithRustWasm(source, options, wasmRuntime)],
 ]) {
   test(`${engine} rejects unresolved schema selectors without dropping their constraints`, async () => {
     const source = String.raw`x\X\:number = 42`;

@@ -759,13 +759,14 @@ export async function processWithTypeScriptCore(source, options) {
   });
 }
 
-export async function processWithRustWasm(source, options, initInput = undefined) {
-  const runtime = await loadAeonWasm(initInput ?? await loadDefaultWasmInput());
+export async function processWithRustWasm(source, options, runtime = undefined) {
+  const wasm = runtime ?? await loadAeonWasm(await loadDefaultWasmInput());
   const schema = parseSchemaOption(options);
-  const nativeResult = runtime.processAeon(source, {
+  const nativeOptions = {
     ...options,
     validationMode: options.validationMode === 'transport' ? 'loose' : options.validationMode,
-  });
+  };
+  const nativeResult = wasm.processAeon(source, nativeOptions);
   const result = normalizeEngineResult('rust-wasm', {
     ...nativeResult,
     events: selectVisibleEvents(nativeResult.events ?? [], options.finalizeScope),
@@ -776,7 +777,14 @@ export async function processWithRustWasm(source, options, initInput = undefined
     errors: result.errors,
     warnings: result.warnings,
   };
-  const schemaResult = validateSchemaEvents(nativeResult.events ?? [], schema);
+  if (!schema || options.validationMode === 'none') {
+    return result;
+  }
+  // Schema rules describe payload bindings even in the header-only view.
+  const schemaInput = options.finalizeScope === 'header'
+    ? wasm.processAeon(source, { ...nativeOptions, finalize: false, finalizeScope: 'payload' })
+    : nativeResult;
+  const schemaResult = validateSchemaEvents(schemaInput.events ?? [], schema);
   if (!schemaResult.ok) {
     const errors = [...result.errors, ...schemaResult.errors];
     return {
