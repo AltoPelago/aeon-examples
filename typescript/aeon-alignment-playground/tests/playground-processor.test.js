@@ -289,6 +289,22 @@ test('playground checks payload schema while showing only the header', async () 
     const invalid = await processSource('aeon:header={body="header"}');
     assert.deepEqual(invalid.errors.map(({code}) => code), ['missing_required_field']);
   }
+
+  // A limit failure already rejected the source before any schema can run.
+  let calls = 0;
+  const countedRuntime = {
+    processAeon(source, options) {
+      calls += 1;
+      return wasmRuntime.processAeon(source, options);
+    },
+  };
+  const rejected = await processWithRustWasm(
+    'aeon:header={body="header"}\nbody:string="payload"',
+    { ...options, maxInputBytes: 8 },
+    countedRuntime,
+  );
+  assert.deepEqual(rejected.errors.map(({code}) => code), ['INPUT_SIZE_EXCEEDED']);
+  assert.equal(calls, 1);
 });
 
 test('typescript playground exposes structured annotation stream records', async () => {

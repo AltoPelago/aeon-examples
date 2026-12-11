@@ -777,7 +777,8 @@ export async function processWithRustWasm(source, options, runtime = undefined) 
     errors: result.errors,
     warnings: result.warnings,
   };
-  if (!schema || options.validationMode === 'none') {
+  const sourceRejected = result.errors.some((error) => error.phase !== 'Finalization');
+  if (!schema || options.validationMode === 'none' || sourceRejected) {
     return result;
   }
   // Schema rules describe payload bindings even in the header-only view.
