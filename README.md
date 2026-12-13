@@ -2,11 +2,9 @@
 
 Public examples for AEON documents, schemas, tooling, and SDK usage.
 
-The TypeScript, Rust, and Python examples pin the published AEON
-`0.18.1` release. Python uses the native PyPI package
-`altopelago-aeon==0.18.1` on CPython 3.12–3.14. The SANSA Query Explorer
-pins SANSA `0.16.1`. The alignment playground documents its own
-dependency pins.
+The TypeScript and Rust examples pin the published AEON `0.19.0-rc.2` release
+candidate. The Alignment Playground and SANSA Query Explorer use SANSA `0.17.0`.
+Python uses the native PyPI package `altopelago-aeon==0.18.1` on CPython 3.12–3.14.
 
 AEON retains its v1 language identifier. The revised node model uses intrinsic
 tags and direct child paths. See the [0.18.0 migration guide](https://github.com/AltoPelago/aeon/blob/34b1464bd16ce48b8e71c6df8ac2bf2f2f46f63d/docs/migration-0.18.0.md)

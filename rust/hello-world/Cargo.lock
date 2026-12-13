@@ -21,9 +21,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-aeon"
-version = "0.18.1"
+version = "0.19.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a18a5d876c59eb756e72517e887f07d4d59db0892fbf849e43d713014b002445"
+checksum = "2e8c0318319b491a09ae90ba21696d7b0fe147411ee41d707399b1a516f27aa4"
 dependencies = [
  "altopelago-aeon-aeos",
  "altopelago-aeon-core",
@@ -36,9 +36,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-aeon-aeos"
-version = "0.18.1"
+version = "0.19.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99141f2fc90c660d22ef9fdeaeda0398dc966172ec0bb450ba23ef5de3c7cdf7"
+checksum = "81bb10c49ca957b3f807f83e3fbcde23dc5a7606ecaa42fc784492a7c0dbb7c0"
 dependencies = [
  "altopelago-aeon-core",
  "altopelago-aes-telex",
@@ -50,9 +50,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-aeon-core"
-version = "0.18.1"
+version = "0.19.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8a18588c85a2ab10f6f3924ad7726ca9da75b55e4b9ff1a9a7bb6bb85b32a57"
+checksum = "da99b33a49d9aded12042c3aae4d659c59ac412494ce2bda6128cbf05e1ff123"
 dependencies = [
  "altopelago-aes-telex",
  "altopelago-sansa-runtime",
@@ -61,9 +61,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-aeon-document"
-version = "0.18.1"
+version = "0.19.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9794bccbcb772407518d19ee1da2d2c3b309141def8b325fb03dfbd96871ffe3"
+checksum = "57bfb7e3f51bbd106b15f9243681a1ef0c6a55c2d9b9178e704a2cf1b550e82a"
 dependencies = [
  "altopelago-aeon-core",
  "altopelago-aes-telex",
@@ -71,9 +71,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-aeon-finalize"
-version = "0.18.1"
+version = "0.19.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a7a88e0de6bc5624792283ad2b704996e5e2a92440a1ffb8421e0dd8f138d5a"
+checksum = "5009249409e4f4062b421a449984bbc19592e44bf6eb2e5d6033255d29704b75"
 dependencies = [
  "altopelago-aeon-core",
  "altopelago-aes-telex",
@@ -92,9 +92,9 @@ dependencies = [
 
 [[package]]
 name = "altopelago-sansa-runtime"
-version = "0.16.1"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15903c5795a20bb35aee830351e5159f4dc519c48d588bf84dcd07973ca9f47a"
+checksum = "5645a4d05203de2df29cc04e9fc95ed528e425279efcee1b2abd28af12730dc9"
 
 [[package]]
 name = "block-buffer"

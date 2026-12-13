@@ -29,7 +29,7 @@ From this directory:
 npm install --ignore-scripts
 ```
 
-This example pins published AEON `0.19.0-rc.1` and SANSA `0.17.0`.
+This example pins published AEON `0.19.0-rc.2` and SANSA `0.17.0`.
 The source builder emits intrinsic node tags. In named scopes the binding key
 is the tag, while indexed slots keep their own editable tag. See the
 [0.18.0 migration guide](https://github.com/AltoPelago/aeon/blob/de691abe8c1f16493f45720fd753547cf126f62f/docs/migration-0.18.0.md).
@@ -70,7 +70,7 @@ npm run test:playground
 The default tests use the installed npm WASM binary, including SANSA literals,
 symbols, reduced dates/WTC, second 60, authored fractional precision and
 canonical trimtick/backtick payloads. They do not silently prefer a sibling
-checkout. To run the suite in a separate process against the fixed local WASM binary:
+checkout. To run the suite in a separate process against a locally built WASM binary:
 
 ```bash
 AEON_TEST_LOCAL=1 npm run test:playground
@@ -91,15 +91,14 @@ the known finalization phase for TypeScript finalizer diagnostics. Header rows
 use `$.<"aeon">` addresses. The selected view controls which source planes appear
 in the event table. Projected JSON can compact sequences, so the table leaves
 values blank when they would have to be inferred from a compacted index.
-On the published candidate, Rust omits the datatype for
-top-level header bindings and Compare reports that difference. Symbol JSON
-rejection currently differs between engines in diagnostic wording and start
+Both engines retain authored datatypes in header rows. Symbol JSON rejection
+currently differs between engines in diagnostic wording and start
 span. Those exact differences are regression-tested and remain visible as a
 diagnostics mismatch; canonical output, event families and data are still
 compared independently without discarding diagnostic messages or spans.
 
 The former canonical-reference TODO regressions are ordinary passing assertions
-against the published stable packages. Default reference-safe ordering preserves
+against the published packages. Default reference-safe ordering preserves
 reference legality and chooses the smallest eligible key at each step. Both
 engines must preserve round-trip payloads and canonical fixed points; separate
 tests check clone/pointer forms and targets without comparing authored spans or
