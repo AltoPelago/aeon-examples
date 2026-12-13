@@ -716,11 +716,7 @@ test('playground validation mode does not duplicate tokenized structured headers
     ['$.<"aeon">.mode', '$.<"aeon">.encoding'],
   );
   assert.deepEqual(typescript.events.map((event) => event.datatype), ['string', 'string']);
-  // The published RC omits datatype on top-level header rows; the fixed local build retains it.
-  const expected = testLocalWasm
-    ? typescript.events
-    : typescript.events.map((event) => ({ ...event, datatype: null }));
-  assert.deepEqual(rust.events, expected);
+  assert.deepEqual(rust.events, typescript.events);
 });
 
 test('typescript playground finalizes anonymous attributed children', async () => {

@@ -22,10 +22,8 @@ digest. Keep existing review, packaging and publication requirements.
 
 ## Repository checks
 
-The node-model integration qualifies runnable examples against the exact
-published AEON 0.18.1 packages. Run the README's hygiene/install-policy checks and affected TypeScript,
-Rust and Python examples against actual registry packages with exact pins and
-locks. Preserve the npm package-age policy: record a wait or explicit reviewed
+Run the README's hygiene and install-policy checks and exercise affected examples
+against their exact published AEON versions and lockfiles. Preserve the npm package-age policy: record a wait or explicit reviewed
 exception for a fresh candidate, never silently disable the check. Test native
 Python with the supported wheel/runtime matrix, separately from pure Python.
 
