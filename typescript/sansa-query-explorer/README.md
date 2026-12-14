@@ -17,7 +17,7 @@ npm start
 npm test
 ```
 
-This example pins the published AEON SDK **0.19.0-rc.2** and SANSA **0.17.0**. The repository's seven-day third-party quarantine explicitly exempts
+This example pins the published AEON SDK **0.19.0** and SANSA **0.17.0**. The repository's seven-day third-party quarantine explicitly exempts
 first-party AltoPelago releases. The example-local `.npmrc` disables dependency
 lifecycle scripts. No sibling repositories or private archives are required.
 
