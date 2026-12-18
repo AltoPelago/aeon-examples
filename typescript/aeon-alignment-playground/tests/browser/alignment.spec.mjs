@@ -79,6 +79,7 @@ for (const { scope, document, expectedRows } of projections) {
     await expect(comparison).toContainText('typescript ok: true');
     await expect(comparison).toContainText('rust wasm ok: true');
     await expect(comparison).toHaveText(/^status: match[\s\S]*^match: all normalized fields$/m);
+    await expectFinalized(page, document);
   });
 }
 
