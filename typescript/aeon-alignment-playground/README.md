@@ -112,14 +112,15 @@ before reusing stored canonical bytes or numeric clarifier ASTs.
 After the locked install with `npm ci --ignore-scripts`, run:
 
 ```bash
-npm exec -- playwright install chromium
+npm exec -- playwright install --only-shell chromium
 npm run test:browser
 ```
 
 The browser suite builds and serves the production bundle with the published
 AEON 0.19.0 packages. It checks the TypeScript and Rust WASM buttons and Compare
 in Chromium, including address collisions, reference rejection, and all three
-projection scopes. It verifies the WASM bytes delivered to the browser against
+projection scopes. A diagnostic mismatch checks that Compare exercises both
+engines. The suite verifies the WASM bytes delivered to the browser against
 the installed npm binary. Every discovered browser test must run and pass.
 
 ## Notes

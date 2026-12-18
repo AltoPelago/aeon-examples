@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
+import fixtures from '../../fixtures/playground-parity.json' with { type: 'json' };
+
 const engines = ['Process TS', 'Process Rust'];
 const collision = [
   'aeon:header={poem={title="header"}, version:number=2}',
@@ -23,12 +25,12 @@ const payloadRows = [
   ['$.aeon.poem', 'ordinary'],
 ];
 
-async function openCase(page, source, scope = 'full') {
+async function openCase(page, source, { scope = 'full', validationMode = 'transport' } = {}) {
   await page.goto(`http://127.0.0.1:${process.env.ALIGNMENT_PORT}/`);
   await expect(page.locator('#run-status')).toHaveText('ready');
   await page.locator('#source').fill(source);
   await page.getByRole('button', { name: 'Options', exact: true }).click();
-  await page.locator('#validation-mode').selectOption('transport');
+  await page.locator('#validation-mode').selectOption(validationMode);
   await page.locator('#materialization-mode').selectOption('all');
   await page.locator('#finalize-scope').selectOption(scope);
   await expect(page.locator('#run-status')).toHaveText('stale');
@@ -54,7 +56,7 @@ for (const { scope, document, expectedRows } of projections) {
   test(`${scope} scope keeps header and body addresses and values separate`, async ({ page }) => {
     for (const engine of engines) {
       await test.step(engine, async () => {
-        await openCase(page, collision, scope);
+        await openCase(page, collision, { scope });
         await runAction(page, engine, 'ready');
         await page.getByRole('button', { name: 'AES', exact: true }).click();
         const output = await page.locator('#output').innerText();
@@ -71,7 +73,7 @@ for (const { scope, document, expectedRows } of projections) {
       });
     }
 
-    await openCase(page, collision, scope);
+    await openCase(page, collision, { scope });
     await runAction(page, 'Compare', 'match');
     const comparison = page.locator('#output');
     await expect(comparison).toContainText('typescript ok: true');
@@ -79,6 +81,24 @@ for (const { scope, document, expectedRows } of projections) {
     await expect(comparison).toHaveText(/^status: match[\s\S]*^match: all normalized fields$/m);
   });
 }
+
+test('Compare shows the distinct TypeScript and Rust WASM diagnostics', async ({ page }) => {
+  const fixture = fixtures.find(fixture => fixture.name === 'symbol-family-canonical-and-json-boundary');
+  const { typescriptMessage, rustMessage } = fixture.diagnosticDifferences;
+
+  await openCase(page, fixture.source, { validationMode: fixture.validationMode });
+  await runAction(page, 'Compare', 'mismatch');
+
+  const output = page.locator('#output');
+  await expect(output).toHaveText(/^mismatch: diagnostics$/m);
+  await expect(output).toContainText('typescript ok: false');
+  await expect(output).toContainText('rust wasm ok: false');
+  const [, diagnostics] = (await output.innerText()).split('Mismatch: diagnostics\n');
+  const [section] = diagnostics.split('\n\nMismatch: ');
+  const [typescript, rust] = section.split('--- Rust WASM\n');
+  expect(typescript).toContain(typescriptMessage);
+  expect(rust).toContain(rustMessage);
+});
 
 test('a real quoted body key satisfies clones and pointers in both engines', async ({ page }) => {
   const source = [
