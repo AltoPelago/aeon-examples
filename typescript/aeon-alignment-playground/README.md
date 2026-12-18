@@ -107,6 +107,22 @@ are rejected, not repaired by canonicalization. See the
 [0.16.0 migration guide](https://github.com/AltoPelago/aeon/blob/main/docs/migration-0.16.0.md)
 before reusing stored canonical bytes or numeric clarifier ASTs.
 
+## Chromium checks
+
+After the locked install with `npm ci --ignore-scripts`, run:
+
+```bash
+npm exec -- playwright install --only-shell chromium
+npm run test:browser
+```
+
+The browser suite builds and serves the production bundle with the published
+AEON 0.19.0 packages. It checks the TypeScript and Rust WASM buttons and Compare
+in Chromium, including address collisions, reference rejection, and all three
+projection scopes. A diagnostic mismatch checks that Compare exercises both
+engines. The suite verifies the WASM bytes delivered to the browser against
+the installed npm binary. Every discovered browser test must run and pass.
+
 ## Notes
 
 - The frontend uses published `@altopelago/aeon-*` package versions.
