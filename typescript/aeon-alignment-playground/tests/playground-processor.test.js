@@ -317,6 +317,7 @@ test('typescript playground exposes structured annotation stream records', async
   assert.equal(result.ok, true);
   assert.equal(result.annotations.length, 2);
   assert.equal(result.annotations[0].kind, 'doc');
+  assert.ok(result.annotations.every(record => !Object.hasOwn(record, 'subtype')));
   assert.equal(result.annotations[1].kind, 'annotation');
   assert.deepEqual(result.annotations[1].target, {
     kind: 'path',
