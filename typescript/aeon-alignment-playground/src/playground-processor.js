@@ -88,7 +88,8 @@ function normalizeAnnotation(annotation) {
   return {
     kind: annotation.kind,
     form: annotation.form,
-    subtype: annotation.subtype ?? null,
+    // The 0.19 WASM package also returns null for ungrouped annotations.
+    ...(annotation.kind === 'reserved' ? { subtype: annotation.subtype } : {}),
     raw: annotation.raw,
     span: annotation.span,
     target: annotation.target,
