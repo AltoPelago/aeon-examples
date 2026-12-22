@@ -154,7 +154,7 @@ test('Chromium loads the published WASM binary', async ({ page }) => {
   const packageRoot = new URL('../../node_modules/@altopelago/', import.meta.url);
   for (const name of ['aeon-core', 'aeon-wasm']) {
     const manifest = JSON.parse(await readFile(new URL(`${name}/package.json`, packageRoot), 'utf8'));
-    expect(manifest.version, name).toBe('0.19.0');
+    expect(manifest.version, name).toBe('0.21.0');
   }
   const wasm = await readFile(new URL('aeon-wasm/pkg/aeon_wasm_bg.wasm', packageRoot));
   await openCase(page, collision);
