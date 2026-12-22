@@ -25,7 +25,8 @@ test('uses the published adapter and keeps header fields outside payload queries
   const [start, end] = warehouse.span.split(':').map(Number);
   assert.equal(Buffer.from(source).subarray(start, end).toString('utf8'), 'warehouse:string = "Pacific-North"');
   const full = createAeonNamespace(compile.events, { scope: 'full' });
-  assert.equal(resolveRequired('$.header.["aeon:mode"]', full)[0].value, 'custom');
+  assert.equal(resolveRequired('$.header.mode', full)[0].value, 'custom');
+  assert.throws(() => resolveRequired('$.header.["aeon:mode"]', full), /No bindings found/);
   assert.equal(resolveRequired('$.body.inventory.warehouse', full)[0].value, 'Pacific-North');
 });
 

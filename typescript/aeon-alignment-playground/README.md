@@ -29,7 +29,7 @@ From this directory:
 npm install --ignore-scripts
 ```
 
-This example pins published AEON `0.19.0` and SANSA `0.17.0`.
+This example pins published AEON `0.21.0` and SANSA `0.17.0`.
 The source builder emits intrinsic node tags. In named scopes the binding key
 is the tag, while indexed slots keep their own editable tag. See the
 [0.18.0 migration guide](https://github.com/AltoPelago/aeon/blob/de691abe8c1f16493f45720fd753547cf126f62f/docs/migration-0.18.0.md).
@@ -117,7 +117,7 @@ npm run test:browser
 ```
 
 The browser suite builds and serves the production bundle with the published
-AEON 0.19.0 packages. It checks the TypeScript and Rust WASM buttons and Compare
+AEON 0.21.0 packages. It checks the TypeScript and Rust WASM buttons and Compare
 in Chromium, including address collisions, reference rejection, and all three
 projection scopes. A diagnostic mismatch checks that Compare exercises both
 engines. The suite verifies the WASM bytes delivered to the browser against
