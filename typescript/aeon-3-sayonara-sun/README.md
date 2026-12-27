@@ -73,4 +73,4 @@ Use the [revised document](../../shared/header-prose/typescript/aeon-3-sayonara-
 }
 ```
 
-The custom `farewell` datatype requires custom mode. The header claims AEON 1.0. The version inside `sun` belongs to the application.
+This example uses custom mode to require datatype declarations while allowing the custom `farewell` datatype. Transport mode also allows custom datatypes. The header claims AEON 1.0. The version inside `sun` belongs to the application.
