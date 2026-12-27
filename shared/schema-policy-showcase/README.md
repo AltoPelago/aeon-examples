@@ -86,3 +86,16 @@ The `.aeos` schemas use explicit runtime-facing constraints where appropriate:
 The JSON mirrors keep the same runtime form:
 
 - `reference_target_pattern = "^\\$\\.regions\\[\\d+\\]$"`
+
+## Revised header (opt-in)
+
+Use the [revised document](../header-prose/shared/schema-policy-showcase/document.aeon) with the `header-prose` reader. The original examples above use the published format.
+
+```aeon
+:aeon = {
+  version = ^1.0
+  profile = "aeon.gp.profile.v1"
+}
+```
+
+Leave `schema` absent so each policy can be tested against the same document.

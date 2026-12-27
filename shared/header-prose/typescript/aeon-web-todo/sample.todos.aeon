@@ -1,0 +1,20 @@
+:aeon = {
+  mode:symbol = |transport|
+  profile:string = "aeon.gp.profile.v1"
+  version = ^1.0
+}
+
+app:string = "todo"
+version = 1
+todos = [
+  {
+    id:string = "todo-1"
+    title:string = "Import this AEON todo list"
+    done:boolean = true
+  }
+  {
+    id:string = "todo-2"
+    title:string = "Download an updated todos.aeon file"
+    done:boolean = false
+  }
+]

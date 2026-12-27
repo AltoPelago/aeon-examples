@@ -1,0 +1,24 @@
+# The migration verifier compares the original and revised fixture bytes.
+/shared/header-prose/**/*.aeon text eol=lf
+/typescript/aeon-alignment-playground/fixtures/header-prose/*.aeon text eol=lf
+/python/python-hello-world/hello.aeon text eol=lf
+/python/python-sayonara-sun/sun.aeon text eol=lf
+/rust/hello-world/hello.aeon text eol=lf
+/rust/sayonara-sun/sun.aeon text eol=lf
+/shared/contracts-baseline/sample-with-contracts.aeon text eol=lf
+/shared/reference-safe-schema/invalid-laundered-terminal.aeon text eol=lf
+/shared/reference-safe-schema/invalid-swapped-domain.aeon text eol=lf
+/shared/reference-safe-schema/valid-person.aeon text eol=lf
+/shared/sansa-child-identities/inventory.aeon text eol=lf
+/shared/schema-policy-showcase/document.aeon text eol=lf
+/typescript/aeon-1-hello-world/hello.aeon text eol=lf
+/typescript/aeon-2-goodnight-moon/moon.aeon text eol=lf
+/typescript/aeon-3-sayonara-sun/sun.aeon text eol=lf
+/typescript/aeon-web-todo/sample.todos.aeon text eol=lf
+/typescript/sansa-query-explorer/inventory.aeon text eol=lf
+/typescript/validating-a-contact-list/data/contacts.aeon text eol=lf
+/shared/contracts-baseline/README.md text eol=lf
+/shared/reference-safe-schema/README.md text eol=lf
+/shared/schema-policy-showcase/README.md text eol=lf
+/typescript/aeon-3-sayonara-sun/README.md text eol=lf
+/typescript/validating-a-contact-list/README.md text eol=lf

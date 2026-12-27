@@ -1,0 +1,13 @@
+//# Transport validation sample
+:aeon = {
+  mode:symbol = |transport|
+  profile:string = "aeon.gp.profile.v1"
+  version:kadot = ^1.0
+}
+
+app = {
+  name = "transport playground"
+  enabled = on
+  port = 8080
+  retries = 3
+}

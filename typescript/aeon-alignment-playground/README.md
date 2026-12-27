@@ -21,6 +21,16 @@ It focuses on the shared processing path:
 - diagnostics
 - fixture-driven parity tests
 
+## Revised examples (opt-in)
+
+The [development fixtures](fixtures/header-prose/) are for a matching `header-prose` reader. The browser still uses its published engines and original presets.
+
+- [Strict](fixtures/header-prose/strict.aeon), [transport](fixtures/header-prose/transport.aeon) and [SANSA](fixtures/header-prose/sansa.aeon) retain their preset modes.
+- [Custom](fixtures/header-prose/custom.aeon) declares `|custom|` to match its selector and keep `brandcolor` and `phase`.
+- [Prose](fixtures/header-prose/prose.aeon) keeps the original text bytes. With strict validation, `trimmed` produces a `ProseLiteral` and `raw` produces a `StringLiteral`. Both finalized values stay the same.
+
+Run `node shared/header-prose/check.mjs` from the repository root with [the candidate packages](../../shared/header-prose/).
+
 ## Install
 
 From this directory:

@@ -1,0 +1,10 @@
+:aeon = {
+  mode:symbol = |strict|
+  profile:string = "aeon.gp.profile.v1"
+  schema:string = "aeon.gp.schema.v1"
+}
+
+app:object = {
+  name:string = "AEON"
+  port:int32 = 8080
+}

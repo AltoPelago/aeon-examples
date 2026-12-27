@@ -1,0 +1,15 @@
+:aeon = {
+  version = ^1.0
+  profile = "aeon.gp.profile.v1"
+}
+
+regions:stringList = [
+  "ap-southeast-2"
+]
+
+app:config = {
+  name:string = "Aurora"
+  port:int32 = 8080
+  region = ~regions[0]
+  debug:boolean = true
+}
