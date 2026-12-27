@@ -1,0 +1,13 @@
+:aeon = {
+  version = ^1.0
+  profile = "aeon.gp.profile.v1"
+  schema = "altopelago.reference-safe-schema.v1"
+}
+
+ages = [42]
+postcodes = [~ages[0]]
+
+person = {
+  postcode = ~postcodes[0]
+  age = ~ages[0]
+}

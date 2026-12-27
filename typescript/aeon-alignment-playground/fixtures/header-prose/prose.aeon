@@ -1,0 +1,10 @@
+trimmed:prose = >`
+  hello
+ world
+ hello
+`
+raw:string = `
+  hello
+ world
+ hello
+`

@@ -1,0 +1,300 @@
+[
+  {
+    "path": "python/python-hello-world/hello.aeon",
+    "input_sha256": "c5c2e13bb5175ee899198887231d7b01b62f99922ad1f6c08976c5c92ac25699",
+    "output_sha256": "dd4abad039f8c41c18407f47f8f79109cecd2e5d5100df5abbdf08ae4fc76d88",
+    "canonical_sha256": "d70a6c09fd819267cd98e7a180f473ab1f39201000fb025a84cd1dc529c3bde1",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "strict"
+      ]
+    ]
+  },
+  {
+    "path": "python/python-sayonara-sun/sun.aeon",
+    "input_sha256": "767b2df712660ae8caeb395e46302ff6a66f3be7236f8e8432ae7275379f890f",
+    "output_sha256": "dda9d5c77299e5584483e61ff197403eb82c88be6ecaaedb37dfcb641b4dd954",
+    "canonical_sha256": "f62211b4e9c50d545bccbee1c9a93b081ec7e6cc1fc2436e7e293752f8ea9e42",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "custom"
+      ]
+    ]
+  },
+  {
+    "path": "rust/hello-world/hello.aeon",
+    "input_sha256": "b639529d088cfc85f5b1795d392fbf50c30d43042a763d558c304444024eaf1c",
+    "output_sha256": "b639529d088cfc85f5b1795d392fbf50c30d43042a763d558c304444024eaf1c",
+    "canonical_sha256": "b639529d088cfc85f5b1795d392fbf50c30d43042a763d558c304444024eaf1c",
+    "header": []
+  },
+  {
+    "path": "rust/sayonara-sun/sun.aeon",
+    "input_sha256": "b6e2e78238cfe71d44cd9b754ef4a599ad152c8d5a09f1da5f0f1f0d3af074c7",
+    "output_sha256": "dda9d5c77299e5584483e61ff197403eb82c88be6ecaaedb37dfcb641b4dd954",
+    "canonical_sha256": "f62211b4e9c50d545bccbee1c9a93b081ec7e6cc1fc2436e7e293752f8ea9e42",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "custom"
+      ]
+    ]
+  },
+  {
+    "path": "shared/contracts-baseline/sample-with-contracts.aeon",
+    "input_sha256": "5890b72d74f790d3564937c78c8b1a39df21b6269aedffe14d3ef100f0926d4d",
+    "output_sha256": "97e5eb54000fb63d4d0ffdff639099f806eb9ea502df48fab10ec6b0de53ec54",
+    "canonical_sha256": "97e5eb54000fb63d4d0ffdff639099f806eb9ea502df48fab10ec6b0de53ec54",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "strict"
+      ],
+      [
+        "profile",
+        "string",
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "schema",
+        "string",
+        "aeon.gp.schema.v1"
+      ]
+    ]
+  },
+  {
+    "path": "shared/reference-safe-schema/invalid-laundered-terminal.aeon",
+    "input_sha256": "c8854365701cfc590586ccfbff2306fd471029becea87b1c3c33e12c6e0a3fc1",
+    "output_sha256": "746c870420821ddcba006557192cc588db51e9e4b7e614b0decec95780d548dc",
+    "canonical_sha256": "4040d02c965f075495d415a84924d77a07a4feb6705e7b00480b4ec9da16f0bd",
+    "header": [
+      [
+        "version",
+        null,
+        "1.0"
+      ],
+      [
+        "profile",
+        null,
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "schema",
+        null,
+        "altopelago.reference-safe-schema.v1"
+      ]
+    ],
+    "diagnostics": [
+      [
+        "numeric_form_violation",
+        "$.person.postcode"
+      ]
+    ]
+  },
+  {
+    "path": "shared/reference-safe-schema/invalid-swapped-domain.aeon",
+    "input_sha256": "db3227c3b0fe62bea184fcaac98da675435d4e6f1bd5bc1a3e46aa0b8e50584f",
+    "output_sha256": "01de2a5e8e58a43ace50793e15ea11f2f6897a98e337d8200538ce81842a27f9",
+    "canonical_sha256": "a91eef556237c937853f3e90a249958c3f3b4d39573296916245844d7f1fe4c5",
+    "header": [
+      [
+        "version",
+        null,
+        "1.0"
+      ],
+      [
+        "profile",
+        null,
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "schema",
+        null,
+        "altopelago.reference-safe-schema.v1"
+      ]
+    ],
+    "diagnostics": [
+      [
+        "reference_target_mismatch",
+        "$.person.postcode"
+      ],
+      [
+        "numeric_form_violation",
+        "$.person.postcode"
+      ]
+    ]
+  },
+  {
+    "path": "shared/reference-safe-schema/valid-person.aeon",
+    "input_sha256": "b208f512403c5f58687cca0e3b3e899a566ae1d8eadd2815a95d780895b0bc92",
+    "output_sha256": "2dbe1ae07138713a14a3d58eb5df2209de979f9c854f8ca924734af7d26e4c63",
+    "canonical_sha256": "ef8613d1cd1cfb3051d59a3bf07ed8abb62855f878b486fc5d33d15c155aef35",
+    "header": [
+      [
+        "version",
+        null,
+        "1.0"
+      ],
+      [
+        "profile",
+        null,
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "schema",
+        null,
+        "altopelago.reference-safe-schema.v1"
+      ]
+    ],
+    "diagnostics": []
+  },
+  {
+    "path": "shared/sansa-child-identities/inventory.aeon",
+    "input_sha256": "5834b1bcaf55965df91e89804acfbe50d06b33b5d1e26b73c86ad4cfb2ba387b",
+    "output_sha256": "5834b1bcaf55965df91e89804acfbe50d06b33b5d1e26b73c86ad4cfb2ba387b",
+    "canonical_sha256": "486d62e455f7789ab6cd9a10032fc0597a6a5fca90ba871de35450f729ae1cd4",
+    "header": []
+  },
+  {
+    "path": "shared/schema-policy-showcase/document.aeon",
+    "input_sha256": "ff6b83cb81cd5325b67a67e50175e110e07aad535337bba917bb2527c47dae83",
+    "output_sha256": "15f293f7664b245d707931539c440e2e2d5be9d37d0582afee4d928af6ef7325",
+    "canonical_sha256": "745e0f3505a6bbfe7dcc618f4423faf009d8be991daab7cb18d40298589e6c0a",
+    "header": [
+      [
+        "version",
+        null,
+        "1.0"
+      ],
+      [
+        "profile",
+        null,
+        "aeon.gp.profile.v1"
+      ]
+    ]
+  },
+  {
+    "path": "typescript/aeon-1-hello-world/hello.aeon",
+    "input_sha256": "f9c13a5b70173229258b816a771d0b9f4698932567b6507a005a27f33e7c2859",
+    "output_sha256": "d70a6c09fd819267cd98e7a180f473ab1f39201000fb025a84cd1dc529c3bde1",
+    "canonical_sha256": "d70a6c09fd819267cd98e7a180f473ab1f39201000fb025a84cd1dc529c3bde1",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "strict"
+      ]
+    ]
+  },
+  {
+    "path": "typescript/aeon-2-goodnight-moon/moon.aeon",
+    "input_sha256": "53bccb8fb238260199ac063cd95f3c414b502c4dbb107f1705e6366c17f5d922",
+    "output_sha256": "a981ae913e97754e0fb957a5d091b1011a0781890df90f2422158865f6df32d6",
+    "canonical_sha256": "fe9101fe92815750abc0054155ec9cfa1a40778ee8ae537ee8ae26f6ea90360d",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "custom"
+      ]
+    ]
+  },
+  {
+    "path": "typescript/aeon-3-sayonara-sun/sun.aeon",
+    "input_sha256": "51bd0ff172af562807a79235a23df49bf1c72a4024f47d85f456155c3a4ac9fd",
+    "output_sha256": "f9f3da7e19df9c0ff2901245b6f4dd0e61dab881da53901d9a9a0c3945df229f",
+    "canonical_sha256": "6e5506d9a990924fe952f106f09be92c4debee924f393a8d50d04ebc845fa0d7",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "custom"
+      ],
+      [
+        "version",
+        "kadot",
+        "1.0"
+      ],
+      [
+        "profile",
+        "string",
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "schema",
+        "string",
+        "altopelago.sayonara-sun.schema.v1"
+      ]
+    ]
+  },
+  {
+    "path": "typescript/aeon-web-todo/sample.todos.aeon",
+    "input_sha256": "d231698ab7985a6992db2099195a6ff2ef70e10a0b3637955d08c4566e6b2ae4",
+    "output_sha256": "bd828c7140761680f88f708b5efe08bc1eba7b9356b0cc730dde7f7eaf00c1c0",
+    "canonical_sha256": "803c6ccd262aef0b0fa1ec96ceee13bc4dbe67383139fbe89b16af776d0fa3b8",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "transport"
+      ],
+      [
+        "profile",
+        "string",
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "version",
+        null,
+        "1.0"
+      ]
+    ]
+  },
+  {
+    "path": "typescript/sansa-query-explorer/inventory.aeon",
+    "input_sha256": "e97a0e12368eb5b82b1e44605ba0835bdee24eaeeb5678d14ecee4410587815c",
+    "output_sha256": "7590dff80c69e6b24857c00c2acd0c8c3a58063df414420e52a3a9104c5c21bc",
+    "canonical_sha256": "f97fd7f00766e6f2ab960068e25643944aecb98dda2108346aad5d497aa6ad70",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "custom"
+      ]
+    ]
+  },
+  {
+    "path": "typescript/validating-a-contact-list/data/contacts.aeon",
+    "input_sha256": "bd3e2b7577563f5ff11cd313fdd939d526cb8956c2354cda8b86f5d6c956b1f1",
+    "output_sha256": "d45436d49188230bc0989dbd80c8ad8dece72ab4f8b9524f56128f6246331d80",
+    "canonical_sha256": "2b4289e8c2a5a1333bd20dffbfa32371d5fa41cd76af68467d269763874ce7ee",
+    "header": [
+      [
+        "mode",
+        "symbol",
+        "transport"
+      ],
+      [
+        "version",
+        null,
+        "1.0"
+      ],
+      [
+        "profile",
+        null,
+        "aeon.gp.profile.v1"
+      ],
+      [
+        "schema",
+        null,
+        "altopelago.contact-list.schema.v1"
+      ]
+    ]
+  }
+]

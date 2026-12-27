@@ -1,0 +1,14 @@
+//# AEON alignment playground sample
+:aeon = {
+  mode:symbol = |strict|
+  profile:string = "aeon.gp.profile.v1"
+  version:kadot = ^1.0
+}
+
+app:object = {
+  name:string = "alignment playground"
+  enabled:boolean = true
+  port:number = 8080
+  tags:list = ["browser", "wasm", "aeon"]
+  note:string = "Select Rust or TypeScript, then process."
+}

@@ -46,7 +46,7 @@ This demonstrates the AEON.AS pattern: validate from `compile.events` via normal
 npm run read-contacts-assignment -- ./data/contacts.aeon
 ```
 
-## Expected AEON format
+## Expected AEON format for the published reader
 
 ```aeon
 aeon:header = {
@@ -74,3 +74,18 @@ Schema note:
 
 Pattern write-up:
 - `articles/aeon-hybrid-validation-pattern.md` in the public examples repo when that write-up is promoted
+
+## Revised header (opt-in)
+
+Use the [revised document](../../shared/header-prose/typescript/validating-a-contact-list/data/contacts.aeon) with the `header-prose` reader. The original examples above use the published format.
+
+```aeon
+:aeon = {
+  mode:symbol = |transport|
+  version = ^1.0
+  profile = "aeon.gp.profile.v1"
+  schema = "altopelago.contact-list.schema.v1"
+}
+```
+
+The source is UTF-8. The header no longer declares its encoding. From this example directory, run `node src/generate-sample.js --header-prose ./contacts-revised.aeon` to generate a fresh file. Choose an unused path.

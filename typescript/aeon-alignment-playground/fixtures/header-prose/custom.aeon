@@ -1,0 +1,12 @@
+//# Custom datatype sample
+:aeon = {
+  mode:symbol = |custom|
+  profile:string = "aeon.gp.profile.v1"
+  version:kadot = ^1.0
+}
+
+app:object = {
+  name:string = "custom playground"
+  accent:brandcolor = "neon-sunrise"
+  status:phase = "prototype"
+}

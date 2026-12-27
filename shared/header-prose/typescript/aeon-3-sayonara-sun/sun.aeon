@@ -1,0 +1,17 @@
+:aeon = {
+  mode:symbol = |custom|
+  version:kadot = ^1.0
+  profile:string = "aeon.gp.profile.v1"
+  schema:string = "altopelago.sayonara-sun.schema.v1"
+}
+
+sun:farewell = {
+  version:ver["."] = ^1.2.0
+  daytime:string = "Hello, Sun"
+  farewell:string = "Sayonara, Sun"
+  sleepTight:string = "Sleep tight, Sun"
+  sunsetHour:number = 18
+  cooldownHours:number = 3
+  sleepHour:number = 21
+  wakeHour:number = 7
+}

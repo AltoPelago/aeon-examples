@@ -10,6 +10,8 @@ AEON retains its v1 language identifier. The revised node model uses intrinsic
 tags and direct child paths. See the [0.18.0 migration guide](https://github.com/AltoPelago/aeon/blob/34b1464bd16ce48b8e71c6df8ac2bf2f2f46f63d/docs/migration-0.18.0.md)
 and [release integration](RELEASING.md).
 
+See the [opt-in header and prose migration examples](shared/header-prose/) for the separate development reader.
+
 ## Examples
 
 Start with the Hello World examples if you are learning the language shape.
@@ -58,7 +60,7 @@ python -m unittest discover -s python -p 'test_*.py'
 
 | Example | What it demonstrates |
 | --- | --- |
-| [Contracts Baseline](./shared/contracts-baseline/) | Contract registry resolution for `aeon:profile` and `aeon:schema`, including trusted artifact hash verification before load. |
+| [Contracts Baseline](./shared/contracts-baseline/) | Contract registry resolution for the profile and schema header fields, including trusted artifact hash verification before load. |
 | [Reference-Safe Schema](./shared/reference-safe-schema/) | AEOS reference hardening with `reference_target_pattern` and `resolve_reference_form`, showing valid references, swapped-domain failures, and laundered-terminal failures. |
 | [Schema Policy Showcase](./shared/schema-policy-showcase/) | Comparative schema behavior: open vs closed world, reference allowed vs forbidden, and direct-literal requirements over the same AEON document. |
 

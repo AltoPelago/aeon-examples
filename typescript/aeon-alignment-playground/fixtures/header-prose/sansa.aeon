@@ -1,0 +1,10 @@
+//# SANSA Address literal sample
+:aeon = {
+  mode:symbol = |strict|
+  profile:string = "aeon.gp.profile.v1"
+  version:kadot = ^1.0
+}
+
+csv:sansa = $.inventory:csv[","]
+ctx:sansa = ?.name
+sku:sansa = $.inventory.items[2].sku

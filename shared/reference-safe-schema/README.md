@@ -99,3 +99,17 @@ That means:
 - Core still owns missing-target, forward-reference, self-reference, and cycle legality.
 - This example is intentionally schema-only and language-neutral so it can be reused across TypeScript, Rust, and Python validator surfaces.
 - Prefer the AEON-authored `schema.aeos` when reading or publishing the example. The JSON mirror exists because some validator entrypoints still accept in-memory `SchemaV1` objects directly.
+
+## Revised header (opt-in)
+
+Use the [revised document](../header-prose/shared/reference-safe-schema/valid-person.aeon) with the `header-prose` reader. The original examples above use the published format.
+
+```aeon
+:aeon = {
+  version = ^1.0
+  profile = "aeon.gp.profile.v1"
+  schema = "altopelago.reference-safe-schema.v1"
+}
+```
+
+All three revised fixtures share this schema identifier. The two negative cases still exercise reference validation.

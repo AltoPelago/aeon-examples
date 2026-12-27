@@ -6,6 +6,7 @@
 import { randomInt } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const FIRST_NAMES = ['Ava', 'Liam', 'Mia', 'Noah', 'Zoe', 'Ethan', 'Ruby', 'Lucas', 'Nina', 'Kai'];
 const LAST_NAMES = ['Parker', 'Singh', 'Nguyen', 'Hughes', 'Patel', 'Murphy', 'Khan', 'Evans', 'Lopez', 'Wright'];
@@ -39,13 +40,20 @@ function randomContact() {
   return { firstName, lastName, email, phone, countryCode };
 }
 
-function renderContactsAeon(contacts) {
-  // This keeps the sample intentionally simple and readable rather than fully generic.
-  const lines = [
+export function renderContactsAeon(contacts, target = 'published') {
+  if (!['published', 'header-prose'].includes(target)) throw new Error('Unknown target');
+  const header = target === 'header-prose' ? [
+    ':aeon = {',
+    '  mode:symbol = |transport|',
+    '  version = ^1.0',
+  ] : [
     'aeon:header = {',
     '  encoding:string = "utf-8"',
     '  mode:string = "transport"',
     '  version = "1"',
+  ];
+  const lines = [
+    ...header,
     '  profile = "aeon.gp.profile.v1"',
     '  schema = "altopelago.contact-list.schema.v1"',
     '}',
@@ -67,20 +75,24 @@ function renderContactsAeon(contacts) {
 }
 
 async function main() {
-  const output = process.argv[2] ?? './data/contacts.aeon';
+  const revised = process.argv[2] === '--header-prose';
+  const output = revised ? process.argv[3] : process.argv[2] ?? './data/contacts.aeon';
+  if (!output || (revised && resolve(output) === fileURLToPath(new URL('../data/contacts.aeon', import.meta.url)))) {
+    throw new Error('Choose a separate output path for the revised sample');
+  }
   const contacts = Array.from({ length: 5 }, () => randomContact());
 
   // The generated AEON stays close to the application object model so the
   // matching reader examples can focus on validation and mapping.
-  const text = renderContactsAeon(contacts);
+  const text = renderContactsAeon(contacts, revised ? 'header-prose' : 'published');
 
   const target = resolve(output);
   await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, text, 'utf8');
+  await writeFile(target, text, { encoding: 'utf8', flag: revised ? 'wx' : 'w' });
   console.log(`Wrote ${contacts.length} random contacts to ${target}`);
 }
 
-main().catch((error) => {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((error) => {
   console.error(`Error generating sample: ${error.message}`);
   process.exit(1);
 });

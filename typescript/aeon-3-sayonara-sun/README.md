@@ -59,3 +59,18 @@ House-style note:
 - `sun.aeon` now declares `schema = "altopelago.sayonara-sun.schema.v1"` in `aeon:header`
 - `schema.aeos` is the authoring artifact for that schema identity
 - `schema.json` mirrors the same constraints as the current inline `requireSchema(...)` call
+
+## Revised header (opt-in)
+
+Use the [revised document](../../shared/header-prose/typescript/aeon-3-sayonara-sun/sun.aeon) with the `header-prose` reader. The original examples above use the published format.
+
+```aeon
+:aeon = {
+  mode:symbol = |custom|
+  version:kadot = ^1.0
+  profile:string = "aeon.gp.profile.v1"
+  schema:string = "altopelago.sayonara-sun.schema.v1"
+}
+```
+
+The custom `farewell` datatype requires custom mode. The header claims AEON 1.0. The version inside `sun` belongs to the application.
